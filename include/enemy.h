@@ -7,9 +7,24 @@
 struct EnemyAction {
     std::vector<GridPosition> attack_zone;
     int damage = 0;
+    std::vector<ProjectileSpawn> projectiles;
+    HitEffect hit_effect = HitEffect::None;
+    std::vector<GridPosition> summons;
 };
 
-enum class EnemyType { GraveZombie };
+enum class EnemyType { GraveZombie, SkeletonArcher, BoneHound, SkullCrab, ShieldSkeleton,
+                       TombstoneSkeleton, TimidGhost, HostileGhost, Necromancer };
+
+// Shared identity/presentation data for sprites and the encounter menu.
+struct EnemyInfo {
+    const char* name;
+    Color color;
+    int base_hp;
+    const char* attack;
+    const char* effects;
+    const char* weakness;
+};
+const EnemyInfo& GetEnemyInfo(EnemyType type);
 
 class Enemy: public GameObject {
     protected:
@@ -18,21 +33,27 @@ class Enemy: public GameObject {
         explicit Enemy(GridPosition position, EnemyType type = EnemyType::GraveZombie);
         EnemyType GetType() const { return type; }
         const char* GetName() const;
+        using GameObject::Update;
         virtual ~Enemy() = default;
         virtual void Draw() const;
         void TakeDamage(int damage);
+        void TakeDamage(int damage, GridPosition source);
+        std::uint64_t GetId() const { return runtime_id; }
+        std::uint64_t summon_owner = 0;
+        int living_summons = 0;
         bool IsDead() const;
         void ApplySlow(float duration);
         void SetDetectionReduction(int reduction) { detection_reduction = std::max(0, reduction); }
         void OnSnakeEnter(Snake& snake) override;
         virtual EnemyAction Update(const Board& board, const Snake& snake,
-                                   const std::vector<Soldier>& detached_soldiers, float delta_time);
+                                   const std::vector<Soldier>& detached_soldiers, float delta_time,
+                                   const std::vector<GridPosition>& occupied = {});
     private:
         EnemyType type;
+        GridPosition home_position;
+        int roam_radius = 3;
         float movement_interval = 0.10f;
         float movement_elapsed = 0.0f;
-
-        float ghost_phase = 0.3f;
 
         int observation_radius = 1;
         int detection_reduction = 0;
@@ -44,11 +65,36 @@ class Enemy: public GameObject {
         float prepare_duration = 0.5f;
         float attack_duration = 0.08f;
         float recovery_duration = 1.0f;
-        // GridPosition pending_target;
         std::vector<GridPosition> pending_target;
 
         void ChangeAttackPhase(AttackPhase next);
         EnemyAction UpdateAttack(float delta_time);
-        EnemyAction UpdateBehavior(const Board& board, const Snake& snake,
-                                   const std::vector<Soldier>& detached_soldiers, float delta_time);
+        bool FindNearestSoldier(const Board& board, const Snake& snake,
+                                const std::vector<Soldier>& waiting, GridPosition& target);
+        bool CanSee(const Board& board, GridPosition target, int radius) const;
+        bool InPatrol(GridPosition cell) const;
+        bool SafeStep(const Board& board, const Snake& snake, const std::vector<Soldier>& waiting,
+                      const std::vector<GridPosition>& occupied, GridPosition cell) const;
+        void Patrol(const Board& board, const Snake& snake, const std::vector<Soldier>& waiting,
+                    const std::vector<GridPosition>& occupied, float dt);
+        void MoveToward(const Board& board, const Snake& snake, const std::vector<Soldier>& waiting,
+                        const std::vector<GridPosition>& occupied, GridPosition target, float dt, bool retreat = false);
+        EnemyAction UpdateHound(const Board& board, const Snake& snake, const std::vector<Soldier>& waiting,
+                                const std::vector<GridPosition>& occupied, float dt, float movement_time);
+        std::uint64_t runtime_id = 0;
+        std::uint64_t tracked_soldier_id = 0;
+        GridPosition facing = {1, 0};
+        GridPosition rush_direction;
+        float patrol_elapsed = 0;
+        float look_elapsed = 0;
+        float look_turn_elapsed = 0;
+        bool looking = false;
+        bool alerted = false;
+        bool escaped = false;
+        float escape_remaining = -1;
+        int armor_hits = 0;
+        float stun_remaining = 0;
+        bool counter_triggered = false;
+        GridPosition counter_target;
+        int spell_cycle = 0;
 };

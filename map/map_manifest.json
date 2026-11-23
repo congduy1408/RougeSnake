@@ -1,15 +1,65 @@
 {
+  "start_room": "map/normal/testmap_down.json",
+  "normal": {
     "room_left": [
-        "map/testmap_left.json",
-        "map/testmap_left_gap.json"
+      "map/normal/testmap_left.json",
+      "map/normal/testmap_left_gap.json"
     ],
     "room_right": [
-        "map/testmap_right.json"
+      "map/normal/testmap_right.json"
     ],
     "room_up": [
-        "map/testmap_up.json"
+      "map/normal/testmap_up.json"
     ],
     "room_down": [
-        "map/testmap_down.json"
+      "map/normal/testmap_down.json"
     ]
+  },
+  "guardian_doors": {
+    "room_left": [
+      {
+        "path": "map/guardian_doors/left.json",
+        "encounter_id": "crypt_guardian_01"
+      }
+    ],
+    "room_right": [
+      {
+        "path": "map/guardian_doors/right.json",
+        "encounter_id": "crypt_guardian_01"
+      }
+    ],
+    "room_up": [
+      {
+        "path": "map/guardian_doors/up.json",
+        "encounter_id": "crypt_guardian_01"
+      }
+    ],
+    "room_down": [
+      {
+        "path": "map/guardian_doors/down.json",
+        "encounter_id": "crypt_guardian_01"
+      }
+    ]
+  },
+  "final_boss_doors": {
+    "room_left": [
+      "map/final_boss_doors/left.json"
+    ],
+    "room_right": [
+      "map/final_boss_doors/right.json"
+    ],
+    "room_up": [
+      "map/final_boss_doors/up.json"
+    ],
+    "room_down": [
+      "map/final_boss_doors/down.json"
+    ]
+  },
+  "generation": {
+    "guardian_min_rooms": 5,
+    "guardian_chance": 0.15,
+    "guardian_min_spacing": 5,
+    "final_min_rooms": 12,
+    "final_chance": 0.1
+  }
 }

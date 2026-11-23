@@ -41,13 +41,13 @@ int main() {
         g.inventory.items[0].cooldown_remaining = 0;
         g.spawn_snake.snake_move = directions[i];
         g.UseLeaderItem();
-        assert(g.projectiles.size() == 1 && g.projectiles[0].direction == aims[i]);
+        assert(g.projectiles.size() == 1 && g.projectiles[0].direction.x == aims[i].x && g.projectiles[0].direction.y == aims[i].y);
         assert(g.projectiles[0].visual == ProjectileVisual::Fireball);
-        assert(g.projectiles[0].speed == 20.0f);
+        assert(g.projectiles[0].speed == 20.0f * cellsize);
         g.UseLeaderItem();
         assert(g.projectiles.size() == 1 && g.inventory.items[0].cooldown_remaining == 2);
         g.UpdateProjectiles(0.05f);
-        assert(g.projectiles[0].position == GridPosition({5 + aims[i].x, 5 + aims[i].y}));
+        assert(Vector2Distance(g.projectiles[0].position, {(5.5f + aims[i].x) * cellsize, (5.5f + aims[i].y) * cellsize}) < .001f);
     }
     g.projectiles.clear();
     g.inventory.selected = 1; // Other copy has an independent cooldown.
@@ -57,7 +57,7 @@ int main() {
     g.state.currentScreen = PAUSE_MENU;
     g.FixUpdate(10);
     assert(g.inventory.items[1].cooldown_remaining == 2);
-    assert(g.projectiles[0].position == GridPosition({5, 5}));
+    assert(Vector2Distance(g.projectiles[0].position, {5.5f * cellsize, 5.5f * cellsize}) < .001f);
     g.UseLeaderItem();
     assert(g.projectiles.size() == 1);
     g.state.currentScreen = STAGE;
@@ -77,7 +77,7 @@ int main() {
     assert(g.projectiles.empty());
     g.board.SetCell({6, 5}, GAP);
     cast(); g.UpdateProjectiles(0.05f);
-    assert(g.projectiles.size() == 1 && g.projectiles[0].position == GridPosition({6, 5}));
+    assert(g.projectiles.size() == 1 && Vector2Distance(g.projectiles[0].position, {6.5f * cellsize, 5.5f * cellsize}) < .001f);
     g.UpdateProjectiles(1);
     assert(g.projectiles.empty()); // Eight-cell range expires.
     cast();

@@ -12,7 +12,7 @@ int main() {
         for (int y = 0; y < board.GetHeight(); ++y) board.SetCell({x, y}, GROUND);
     Snake squad;
     squad.body.emplace_back();
-    squad.body.front().position = {6, 6};
+    squad.body.front().position = {6, 5};
     std::vector<Soldier> waiting;
     Enemy zombie({5, 5});
     assert(zombie.GetType() == EnemyType::GraveZombie);
@@ -24,7 +24,7 @@ int main() {
     squad.body.front().position = {30, 20};
     EnemyAction hit = zombie.Update(board, squad, waiting, .25f);
     assert(hit.damage == 1 && hit.attack_zone.size() == 1);
-    assert(hit.attack_zone.front() == GridPosition({6, 6})); // Locked target, not retargeted.
+    assert(hit.attack_zone.front() == GridPosition({6, 5})); // Locked target, not retargeted.
     assert(zombie.GetPosition() == GridPosition({5, 5}));
     assert(zombie.Update(board, squad, waiting, .08f).attack_zone.empty());
     assert(zombie.Update(board, squad, waiting, 1).attack_zone.empty());
@@ -49,7 +49,7 @@ int main() {
     const auto original_count = g.enemies.size();
     assert(original_count > 0);
     for (const auto& enemy : g.enemies) assert(enemy->GetType() == EnemyType::GraveZombie);
-    std::ifstream original("map/testmap_down.json");
+    std::ifstream original("map/normal/testmap_down.json");
     assert(original);
     std::string json((std::istreambuf_iterator<char>(original)), std::istreambuf_iterator<char>());
     const std::string legacy = "\"enemy\"", named = "\"grave_zombie\"";

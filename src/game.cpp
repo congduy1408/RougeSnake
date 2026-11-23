@@ -1,5 +1,7 @@
 #include "include/game.h"
 #include <sstream>
+#include <cmath>
+#include <limits>
 
 namespace {
 const Color menu_background = {13, 20, 25, 255};
@@ -83,7 +85,8 @@ void DrawMenuScreen(bool defeated, bool restart_failed) {
 game::game(const RoomCatalog& catalog) : room_catalog(catalog) { }
 
 void game::UseLeaderItem() {
-    if (state.currentScreen != STAGE || spawn_snake.IsDead()) return;
+    if (state.currentScreen != STAGE || spawn_snake.IsDead() ||
+        spawn_snake.body.front().stun_remaining > 0) return;
     if (!inventory.UseSelected()) return;
     switch (inventory.items[inventory.selected].effect) {
         case ItemEffect::None:
@@ -98,7 +101,7 @@ void game::UseLeaderItem() {
         case ItemEffect::Fireball: {
             const GridPosition aim = LeaderAim();
             SoldierAction action;
-            action.projectiles.push_back({spawn_snake.GetHeadPosition(), aim, 20.0f, 8, LeaderSpellDamage(),
+            action.projectiles.push_back({spawn_snake.GetHeadPosition(), {static_cast<float>(aim.x), static_cast<float>(aim.y)}, 20.0f, 8, LeaderSpellDamage(),
                                           ProjectileVisual::Fireball});
             ProcessSoldierAttack(action);
             break;
@@ -128,6 +131,14 @@ void game::SpawnTestItem(ItemCategory category) {
     if (category == ItemCategory::Filler)
         test_item_sequence = (test_item_sequence + 1) % static_cast<int>(fillers.size());
     ground_items.push_back({item, cell, false});
+}
+
+bool game::SpawnTestEnemy(EnemyType type) {
+    GridPosition cell;
+    if (!FindRecruitSpawnCell(cell)) return false;
+    enemies.push_back(std::make_unique<Enemy>(cell, type));
+    RecordEnemyEncounter(type);
+    return true;
 }
 
 void game::UpdateGroundItemCooldowns(float delta_time) {
@@ -163,12 +174,25 @@ void game::CollectCombatItem() {
 
 bool game::InitGameObject() {
     restart_failed = false;
+    exploration_rooms_visited = 1;
+    last_guardian_room = -1;
+    discovered_guardian_encounters.clear();
+    final_door_discovered = false;
+    current_room_id = 1;
+    next_room_id = 2;
+    boss_doors.clear(); saved_door_rooms.clear();
+    menu_boss_door = active_boss_door = 0;
+    boss_door_popup = suppress_boss_contact = in_boss_room = false;
+    boss_feedback.clear();
     inventory = LeaderInventory{};
     ground_items.clear();
     menu_item = 0;
     item_feedback_time = 0.0f;
     item_feedback.clear();
     test_item_sequence = 0;
+    test_enemy_sequence = 0;
+    encountered_enemies.clear();
+    menu_enemy = 0;
     test_spell_sequence = test_aura_sequence = 0;
     world_spells.clear();
     healing_shards = 0;
@@ -185,7 +209,7 @@ bool game::InitGameObject() {
     detached_soldiers.clear();
     projectiles.clear();
 
-    if (!room_template.LoadFromFile("map/testmap_down.json")) {
+    if (!room_template.LoadFromFile(room_catalog.GetStartRoom())) {
         TraceLog(LOG_ERROR, "Failed to load room template");
         return false;
     }
@@ -193,6 +217,16 @@ bool game::InitGameObject() {
     if (!room.Load(room_template, board)) {
         TraceLog(LOG_ERROR, "Failed to load room");
         return false;        
+    }
+    if (room_template.IsBossArena()) {
+        TraceLog(LOG_ERROR,"start_room cannot be a boss arena");
+        return false;
+    }
+    for (const auto& marker : room.GetObjectMarkers()) {
+        if (marker.name=="guardian_door" || marker.name=="final_boss_door") {
+            TraceLog(LOG_ERROR,"start_room must be a normal room without boss doors");
+            return false;
+        }
     }
     TraceLog(LOG_INFO, "Resetting snake...");
     spawn_snake.Reset(room);
@@ -208,16 +242,29 @@ void game::InitRoomObject() {
     ground_items.clear();
     enemies.clear();
     for (const auto& marker : room.GetObjectMarkers()) {
-        if (marker.name == "enemy" || marker.name == "grave_zombie") {
-            auto enemy = std::make_unique<Enemy>(marker.position, EnemyType::GraveZombie);
+        const std::pair<const char*, EnemyType> types[] = {
+            {"enemy",EnemyType::GraveZombie}, {"grave_zombie",EnemyType::GraveZombie},
+            {"skeleton_archer",EnemyType::SkeletonArcher}, {"bone_hound",EnemyType::BoneHound},
+            {"skull_crab",EnemyType::SkullCrab}, {"shield_skeleton",EnemyType::ShieldSkeleton},
+            {"tombstone_skeleton",EnemyType::TombstoneSkeleton}, {"timid_ghost",EnemyType::TimidGhost},
+            {"hostile_ghost",EnemyType::HostileGhost}, {"necromancer",EnemyType::Necromancer}};
+        auto found = std::find_if(std::begin(types),std::end(types),[&](const std::pair<const char*,EnemyType>& entry) {
+            return marker.name == entry.first;
+        });
+        if (found != std::end(types)) {
+            const auto type = found->second;
+            auto enemy = std::make_unique<Enemy>(marker.position, type);
             TraceLog(LOG_INFO, "Spawn %s from marker: %s", enemy->GetName(), marker.name.c_str());
             enemies.push_back(std::move(enemy));
+            RecordEnemyEncounter(type);
         }
         else if (marker.name == "item") {
             // Create item at marker.position
         }
     }
-    SpawnHealingShard();
+    DiscoverBossDoors();
+    if (!in_boss_room) SpawnHealingShard();
+    else healing_shard_active = false;
 }
 
 void game::SpawnHealingShard() {
@@ -244,25 +291,71 @@ bool game::HealSoldier(std::size_t index) {
 }
 
 bool game::Transition(DoorSide side) {
-    // read random map from door side
-    DoorSide opposite_side = GetOppositeSide(side);
-    // load room template
-    std::string room_path = room_catalog.SelectRandom(opposite_side);
-    if (room_path.empty()) {
-        TraceLog(LOG_ERROR, "Empty room list");
-        return false;
-    }
+    const auto entrance = GetOppositeSide(side);
+    auto selected = room_catalog.SelectForExploration(entrance, exploration_rooms_visited,
+        last_guardian_room, discovered_guardian_encounters, final_door_discovered);
     RoomTemplate temp_template;
-    if (!temp_template.LoadFromFile(room_path)) {
-        TraceLog(LOG_ERROR, "Failed to load room template");
-        return false;
+    Room next_room;
+    Board next_board(cellcount_width, cellcount_height);
+    const auto load = [&](const RoomCatalogEntry& entry, ExplorationRoomKind kind) {
+        RoomTemplate candidate_template;
+        Room candidate_room;
+        Board candidate_board(cellcount_width,cellcount_height);
+        if (entry.path.empty() || !candidate_template.LoadFromFile(entry.path) || candidate_template.IsBossArena() ||
+            !candidate_room.Load(candidate_template,candidate_board)) return false;
+        if (candidate_room.GetDoorSide(candidate_room.GetEntrance()) != entrance) return false;
+        auto spawn=candidate_room.GetEntrance();
+        switch (entrance) {
+            case DoorSide::LEFT: ++spawn.x; break;
+            case DoorSide::RIGHT: --spawn.x; break;
+            case DoorSide::UP: ++spawn.y; break;
+            case DoorSide::DOWN: --spawn.y; break;
+            default: return false;
+        }
+        if (!candidate_board.IsWalkable(spawn) || candidate_board.IsLethal(spawn)) return false;
+        int guardians=0, finals=0;
+        for (const auto& marker : candidate_room.GetObjectMarkers()) {
+            guardians += marker.name == "guardian_door";
+            finals += marker.name == "final_boss_door";
+        }
+        if (kind==ExplorationRoomKind::Normal && (guardians || finals)) return false;
+        if (kind==ExplorationRoomKind::GuardianDoor && (guardians!=1 || finals)) return false;
+        if (kind==ExplorationRoomKind::FinalBossDoor && (guardians || finals!=1)) return false;
+        temp_template=std::move(candidate_template);
+        next_room=std::move(candidate_room);
+        next_board=std::move(candidate_board);
+        return true;
+    };
+    bool loaded = load(selected.entry,selected.kind);
+    if (!loaded) {
+        if (selected.kind != ExplorationRoomKind::Normal)
+            TraceLog(LOG_WARNING,"Cannot load compatible door room %s; falling back to normal",selected.entry.path.c_str());
+        // Missing, malformed, misclassified or incompatible special maps fall back safely.
+        auto normal = room_catalog.Candidates(ExplorationRoomKind::Normal,entrance);
+        while (!normal.empty() && !loaded) {
+            const auto index=static_cast<std::size_t>(GetRandomValue(0,static_cast<int>(normal.size())-1));
+            auto candidate=normal[index]; normal.erase(normal.begin()+index);
+            loaded=load(candidate,ExplorationRoomKind::Normal);
+            if (loaded) selected={ExplorationRoomKind::Normal,std::move(candidate)};
+        }
     }
-    // load room + board
-    if (!room.Load(temp_template, board)) {
-        TraceLog(LOG_ERROR, "Failed to load room");
-        return false;        
-    }
+    if (!loaded) { TraceLog(LOG_ERROR,"No valid compatible exploration room available"); return false; }
+    SaveDoorRoom();
+    room = std::move(next_room);
+    board = std::move(next_board);
     room_template = std::move(temp_template);
+    current_room_id = next_room_id++;
+    ++exploration_rooms_visited;
+    if (selected.kind == ExplorationRoomKind::GuardianDoor) {
+        last_guardian_room = exploration_rooms_visited;
+        discovered_guardian_encounters.push_back(selected.entry.encounter_id);
+    }
+    const char* category = selected.kind == ExplorationRoomKind::GuardianDoor ? "guardian door" :
+                           selected.kind == ExplorationRoomKind::FinalBossDoor ? "final boss door" : "normal";
+    TraceLog(LOG_INFO,"Exploration room %d [%s]: %s",exploration_rooms_visited,category,selected.entry.path.c_str());
+    in_boss_room = false;
+    boss_door_popup = suppress_boss_contact = false;
+    boss_feedback.clear();
     projectiles.clear();
     // Unrescued soldiers are left behind when the squad changes rooms.
     detached_soldiers.clear();
@@ -307,6 +400,7 @@ void game::Draw(const GameTextures& textures) {
             room_camera.zoom = 1.0f;
             BeginMode2D(room_camera);
             board.Draw(textures);
+            DrawBossDoors();
             if (healing_shard_active) {
                 const int x = healing_shard_position.x * cellsize;
                 const int y = healing_shard_position.y * cellsize;
@@ -334,7 +428,10 @@ void game::Draw(const GameTextures& textures) {
             for (const auto& projectile : projectiles) projectile.Draw();
             EndMode2D();
             DrawSquadHud();
-            if (state.currentScreen == PAUSE_MENU) DrawPauseMenu();
+            if (state.currentScreen == PAUSE_MENU) {
+                if (boss_door_popup) DrawBossDoorPopup();
+                else DrawPauseMenu();
+            }
         } break;
         case GAMEOVER: {
             DrawMenuScreen(true, restart_failed);
@@ -473,17 +570,18 @@ void game::DrawPauseMenu() const {
         }
         DrawText(TextFormat("CONSUMABLES   Healing Shards: %d", healing_shards), 44, 393, 14, menu_accent);
         DrawText("Use Heal in the Squad tab. Shards use no item slots.", 44, 422, 12, menu_muted);
+    } else if (menu_tab == 2) {
+        DrawEnemyMenu();
     } else {
-        const char* descriptions[] = {"", "Collected items and their effects.",
-            "Information about encountered enemies.", "Travel to eligible boss rooms."};
-        DrawText(descriptions[menu_tab], 52, 174, 18, RAYWHITE);
-        DrawText("Coming later. No actions available yet.", 52, 216, 16, menu_muted);
+        DrawBossTravelMenu();
     }
-    DrawText("Q / W: Tabs     Up / Down: Select     Enter: Actions", 44, screenHeight - 92, 12, menu_muted);
+    DrawText(menu_tab == 2 ? "Q / W: Tabs     Up / Down: Browse enemies" :
+             "Q / W: Tabs     Up / Down: Select     Enter: Actions", 44, screenHeight - 92, 12, menu_muted);
     DrawText("Tab: Resume     Esc: Back / Resume", 44, screenHeight - 66, 12, menu_muted);
 }
 
 void game::ReadPauseMenuInput() {
+    if (boss_door_popup) { ReadBossDoorPopupInput(); return; }
     if (IsKeyPressed(KEY_TAB)) {
         state.currentScreen = STAGE;
         soldier_actions = confirm_detach = false;
@@ -506,6 +604,21 @@ void game::ReadPauseMenuInput() {
         if (IsKeyPressed(KEY_UP) && menu_item > 0) --menu_item;
         if (IsKeyPressed(KEY_DOWN) && menu_item + 1 < inventory.items.size()) ++menu_item;
         if (IsKeyPressed(KEY_ENTER)) inventory.selected = menu_item;
+        return;
+    }
+    if (menu_tab == 3) {
+        if (boss_doors.empty()) return;
+        menu_boss_door = std::min(menu_boss_door, boss_doors.size() - 1);
+        if (IsKeyPressed(KEY_UP) && menu_boss_door > 0) { --menu_boss_door; boss_feedback.clear(); }
+        if (IsKeyPressed(KEY_DOWN) && menu_boss_door + 1 < boss_doors.size()) { ++menu_boss_door; boss_feedback.clear(); }
+        if (IsKeyPressed(KEY_ENTER)) TravelToBossDoor(menu_boss_door);
+        return;
+    }
+    if (menu_tab == 2) {
+        if (encountered_enemies.empty()) return;
+        menu_enemy = std::min(menu_enemy, encountered_enemies.size() - 1);
+        if (IsKeyPressed(KEY_UP) && menu_enemy > 0) --menu_enemy;
+        if (IsKeyPressed(KEY_DOWN) && menu_enemy + 1 < encountered_enemies.size()) ++menu_enemy;
         return;
     }
     if (menu_tab != 0 || spawn_snake.body.empty()) return;
@@ -586,13 +699,25 @@ void game::ReadInput() {
                 selected_soldier = 0;
                 soldier_actions = confirm_detach = false;
             } else {
-                spawn_snake.ReadInput();
+                if (!MovementLocked()) spawn_snake.ReadInput();
                 if (IsKeyPressed(KEY_A)) inventory.Cycle(-1);
                 if (IsKeyPressed(KEY_D)) inventory.Cycle(1);
-                if (IsKeyPressed(KEY_SPACE) && !spawn_snake.IsDead()) UseLeaderItem();
+                if (IsKeyPressed(KEY_SPACE) && !spawn_snake.IsDead() &&
+                    (spawn_snake.body.empty() || spawn_snake.body.front().stun_remaining <= 0)) UseLeaderItem();
                 if (IsKeyPressed(KEY_J)) SpawnTestItem();
                 if (IsKeyPressed(KEY_U)) SpawnTestItem(ItemCategory::Aura);
                 if (IsKeyPressed(KEY_P)) SpawnTestItem(ItemCategory::Spell);
+                if (IsKeyPressed(KEY_H)) SpawnTestEnemy();
+                if (IsKeyPressed(KEY_N)) SpawnTestEnemy(EnemyType::BoneHound);
+                if (IsKeyPressed(KEY_M)) {
+                    const EnemyType types[] = {EnemyType::SkullCrab,EnemyType::ShieldSkeleton,
+                        EnemyType::TombstoneSkeleton,EnemyType::TimidGhost,EnemyType::HostileGhost,EnemyType::Necromancer};
+                    auto type = types[test_enemy_sequence++ % 6];
+                    if (SpawnTestEnemy(type)) {
+                        item_feedback = std::string("Spawned ") + enemies.back()->GetName();
+                        item_feedback_time = 2;
+                    }
+                }
             }
         } break;
         case PAUSE_MENU: {
@@ -623,12 +748,16 @@ void game::FixUpdate(float interval) {
         state.currentScreen = GAMEOVER;
         return;
     }
+    if (OpenBossDoorAtHead()) return;
     UpdateSpellTimers(interval);
     inventory.UpdateCooldowns(interval);
     UpdateGroundItemCooldowns(interval);
     item_feedback_time = std::max(0.0f, item_feedback_time - interval);
     // Update snake movement base on interval
-    bool snake_moved = spawn_snake.UpdateMovement(interval);
+    const bool movement_locked = MovementLocked();
+    // Capture the lock before ticking, so the expiry tick cannot move early.
+    UpdateSoldierStatuses(interval);
+    bool snake_moved = !movement_locked && spawn_snake.UpdateMovement(interval);
     spawn_snake.ReduceGhostTime(interval);
     ReduceDetachedGhostTime(interval);
     spawn_snake.FixedUpdateAnimation(interval);
@@ -645,6 +774,7 @@ void game::FixUpdate(float interval) {
             state.currentScreen = GAMEOVER;
             return;
         }
+        if (OpenBossDoorAtHead()) return;
         // Check snake move to exit door
         if (board.IsDoor(head_pos)) {
             // check door side
@@ -666,6 +796,7 @@ void game::FixUpdate(float interval) {
     // process enemy
     // collect enemy attack
     std::vector<EnemyAction> actions_list;
+    std::vector<std::pair<GridPosition,std::uint64_t>> summon_requests;
     Board enemy_board = board;
     for (int x = 0; x < board.GetWidth(); ++x)
         for (int y = 0; y < board.GetHeight(); ++y)
@@ -673,10 +804,26 @@ void game::FixUpdate(float interval) {
     for(auto& enemy: enemies) {
         if (enemy->IsDead()) continue;
         enemy->SetDetectionReduction(inventory.HasAura(ItemEffect::GraveShade) ? 1 : 0);
-        EnemyAction action = enemy->Update(enemy_board, spawn_snake, detached_soldiers, interval);
-        if (!action.attack_zone.empty()) {
+        std::vector<GridPosition> occupied;
+        for (const auto& other : enemies)
+            if (other.get() != enemy.get() && !other->IsDead()) occupied.push_back(other->GetPosition());
+        enemy->living_summons = std::count_if(enemies.begin(),enemies.end(),[&](const std::unique_ptr<Enemy>& other) {
+            return !other->IsDead() && other->summon_owner == enemy->GetId();
+        });
+        EnemyAction action = enemy->Update(enemy_board, spawn_snake, detached_soldiers, interval, occupied);
+        for (auto cell : action.summons) summon_requests.push_back({cell,enemy->GetId()});
+        if (!action.attack_zone.empty() || !action.projectiles.empty() || !action.summons.empty()) {
             actions_list.push_back(action);
         }
+    }
+    for (const auto& request : summon_requests) {
+        const auto cell = request.first;
+        if (!enemy_board.IsWalkable(cell) || enemy_board.IsLethal(cell) ||
+            std::any_of(enemies.begin(),enemies.end(),[&](const std::unique_ptr<Enemy>& e) {return !e->IsDead() && e->GetPosition()==cell;})) continue;
+        auto summoned = std::make_unique<Enemy>(cell,EnemyType::ShieldSkeleton);
+        summoned->summon_owner = request.second;
+        RecordEnemyEncounter(summoned->GetType());
+        enemies.push_back(std::move(summoned));
     }
     // Observe after enemy movement; collect both sides before applying damage.
     std::vector<SoldierAction> soldier_actions;
@@ -706,24 +853,34 @@ void game::FixUpdate(float interval) {
 
     // Existing arrows move first; new arrows begin traveling next fixed update.
     UpdateProjectiles(interval);
+    if (state.currentScreen != STAGE) return;
+    // New enemy arrows, like follower arrows, begin moving next fixed update.
+    for (const auto& action : actions_list) SpawnProjectiles(action.projectiles);
     // Released strikes survive an attacker's death, unless the leader's death ended the run.
     for (const auto& action : soldier_actions) ProcessSoldierAttack(action);
 
     UpdateBloomAttacks(interval);
     // remove dead enemies
     CleanupDeadEnemies();
-    UpdateRecruitSpawning(interval);
+    if (!in_boss_room) UpdateRecruitSpawning(interval);
 }
 
 void game::ProcessSoldierAttack(const SoldierAction& action) {
     if (state.currentScreen != STAGE) return;
     if (action.damage > 0) {
-        for (const auto& cell : action.attack_zone) DamageEnemyAt(cell, action.damage);
+        for (const auto& cell : action.attack_zone) DamageEnemyAt(cell, action.damage, 0, action.origin);
     }
-    for (const auto& spawn : action.projectiles) {
+    SpawnProjectiles(action.projectiles);
+}
+
+void game::SpawnProjectiles(const std::vector<ProjectileSpawn>& spawns) {
+    if (state.currentScreen != STAGE) return;
+    for (const auto& spawn : spawns) {
         if (spawn.damage <= 0 || spawn.speed <= 0.0f || spawn.max_distance <= 0 ||
-            std::abs(spawn.direction.x) > 1 || std::abs(spawn.direction.y) > 1 ||
-            spawn.direction == GridPosition{} || BlocksProjectile(spawn.position)) continue;
+            !std::isfinite(spawn.speed * cellsize) || !std::isfinite(spawn.direction.x) ||
+            !std::isfinite(spawn.direction.y) || !std::isfinite(Vector2LengthSqr(spawn.direction)) ||
+            Vector2LengthSqr(spawn.direction) <= 0 || !std::isfinite(spawn.radius) || spawn.radius < 0 ||
+            BlocksProjectile(spawn.position)) continue;
         projectiles.emplace_back(spawn);
     }
 }
@@ -736,10 +893,10 @@ bool game::BlocksProjectile(GridPosition cell) const {
 }
 
 // Resolve one enemy hit without erasing during attack processing.
-bool game::DamageEnemyAt(GridPosition cell, int damage, float slow_duration) {
+bool game::DamageEnemyAt(GridPosition cell, int damage, float slow_duration, GridPosition origin) {
     for (auto& enemy : enemies) {
         if (!enemy->IsDead() && enemy->GetPosition() == cell) {
-            enemy->TakeDamage(damage);
+            enemy->TakeDamage(damage, origin);
             if (slow_duration > 0 && !enemy->IsDead()) enemy->ApplySlow(slow_duration);
             return true;
         }
@@ -747,34 +904,83 @@ bool game::DamageEnemyAt(GridPosition cell, int damage, float slow_duration) {
     return false;
 }
 
-// Check every crossed cell so fast arrows cannot skip obstacles or victims.
+// Sweep the circular projectile over the whole frame segment, resolving the earliest hit.
 void game::UpdateProjectiles(float delta_time) {
+    if (delta_time <= 0 || !std::isfinite(delta_time)) return;
     for (auto it = projectiles.begin(); it != projectiles.end();) {
-        bool finished = it->remaining_steps <= 0 || BlocksProjectile(it->position);
-        if (!finished && it->has_moved) finished = DamageEnemyAt(it->position, it->damage, it->slow_duration);
-        it->movement_progress += it->speed * delta_time;
-        while (!finished && it->movement_progress >= 1.0f) {
-            GridPosition next = {it->position.x + it->direction.x,
-                                 it->position.y + it->direction.y};
-            bool blocked_corner = it->direction.x != 0 && it->direction.y != 0 &&
-                (BlocksProjectile({next.x, it->position.y}) ||
-                 BlocksProjectile({it->position.x, next.y}));
-            if (blocked_corner || BlocksProjectile(next)) {
-                finished = true;
-                break;
+        if (it->remaining_distance <= 0) { it = projectiles.erase(it); continue; }
+        const float distance = std::min(it->remaining_distance, it->speed * delta_time);
+        const Vector2 end = Vector2Add(it->position, Vector2Scale(it->direction, distance));
+        float earliest = 1;
+        bool collision = false;
+        Enemy* victim = nullptr;
+        bool soldier_hit = false;
+        GridPosition soldier_cell;
+        const int left = std::max(-1, static_cast<int>(std::floor((std::min(it->position.x, end.x) - it->radius) / cellsize)));
+        const int right = std::min(board.GetWidth(), static_cast<int>(std::floor((std::max(it->position.x, end.x) + it->radius) / cellsize)));
+        const int top = std::max(-1, static_cast<int>(std::floor((std::min(it->position.y, end.y) - it->radius) / cellsize)));
+        const int bottom = std::min(board.GetHeight(), static_cast<int>(std::floor((std::max(it->position.y, end.y) + it->radius) / cellsize)));
+        for (int x = left; x <= right; ++x) for (int y = top; y <= bottom; ++y) {
+            if (!BlocksProjectile({x, y})) continue;
+            float hit;
+            if (SweepCircleRect(it->position, end, it->radius,
+                {static_cast<float>(x * cellsize), static_cast<float>(y * cellsize), static_cast<float>(cellsize), static_cast<float>(cellsize)}, hit) &&
+                (!collision || hit <= earliest)) {
+                earliest = hit; collision = true;
             }
-            it->position = next;
-            it->has_moved = true;
-            it->movement_progress -= 1.0f;
-            --it->remaining_steps;
-            finished = DamageEnemyAt(next, it->damage, it->slow_duration) || it->remaining_steps <= 0;
         }
-        if (finished) it = projectiles.erase(it);
+        if (it->hostile) {
+            const auto check_soldiers = [&](const std::vector<Soldier>& soldiers) {
+                for (const auto& soldier : soldiers) {
+                    if (soldier.hp <= 0) continue;
+                    const auto cell = soldier.position;
+                    float hit;
+                    if (SweepCircleRect(it->position, end, it->radius,
+                        {static_cast<float>(cell.x * cellsize), static_cast<float>(cell.y * cellsize), static_cast<float>(cellsize), static_cast<float>(cellsize)}, hit) &&
+                        (!collision || hit < earliest - 1e-6f)) {
+                        earliest = hit; collision = true; soldier_hit = true; soldier_cell = cell;
+                    }
+                }
+            };
+            check_soldiers(spawn_snake.body); // Tied overlaps prefer attached head-to-tail order.
+            check_soldiers(detached_soldiers);
+        } else {
+        for (const auto& enemy : enemies) {
+            if (enemy->IsDead()) continue;
+            const GridPosition cell = enemy->GetPosition();
+            float hit;
+            if (SweepCircleRect(it->position, end, it->radius,
+                {static_cast<float>(cell.x * cellsize), static_cast<float>(cell.y * cellsize), static_cast<float>(cellsize), static_cast<float>(cellsize)}, hit) &&
+                (!collision || hit < earliest - 1e-6f)) {
+                earliest = hit; collision = true; victim = enemy.get();
+            }
+        }
+        }
+        it->position = Vector2Lerp(it->position, end, earliest);
+        it->remaining_distance = std::max(0.0f, it->remaining_distance - distance * earliest);
+        if (victim) {
+            const GridPosition source{static_cast<int>(std::floor((it->position.x-it->direction.x*cellsize)/cellsize)),
+                                      static_cast<int>(std::floor((it->position.y-it->direction.y*cellsize)/cellsize))};
+            victim->TakeDamage(it->damage, source);
+            if (it->slow_duration > 0 && !victim->IsDead()) victim->ApplySlow(it->slow_duration);
+        }
+        if (soldier_hit) {
+            EnemyAction action;
+            action.attack_zone={soldier_cell}; action.damage=it->damage; action.hit_effect=it->hit_effect;
+            ProcessEnemyAttack(action);
+        }
+        if (collision || it->remaining_distance <= 0) it = projectiles.erase(it);
         else ++it;
+        if (state.currentScreen == GAMEOVER) return;
     }
 }
 
 void game::DrawSoldierAttacks() const {
+    for (const auto* group : {&spawn_snake.body,&detached_soldiers}) for (const auto& soldier : *group) {
+        const char* label = soldier.stun_remaining>0 ? "ST" : soldier.attack_disabled_remaining>0 ? "X" :
+                            soldier.binding_remaining>0 ? "B" : nullptr;
+        if (label) DrawText(label,soldier.position.x*cellsize,soldier.position.y*cellsize-8,10,YELLOW);
+    }
     for (std::size_t i = 1; i < spawn_snake.body.size(); ++i) {
         spawn_snake.body[i].DrawAttack();
     }
@@ -787,9 +993,27 @@ void game::ProcessEnemyAttack(const EnemyAction& action) {
     if (state.currentScreen != STAGE) return;
 
     for (const auto& cell : action.attack_zone) {
-        const bool attached_at_cell = std::any_of(
-            spawn_snake.body.begin(), spawn_snake.body.end(),
-            [&](const Soldier& soldier) { return soldier.position == cell; });
+        const auto attached = std::find_if(spawn_snake.body.begin(),spawn_snake.body.end(),
+            [&](const Soldier& soldier) {return soldier.hp>0 && soldier.position==cell;});
+        const bool attached_at_cell = attached != spawn_snake.body.end();
+        auto waiting = std::find_if(detached_soldiers.begin(),detached_soldiers.end(),
+            [&](const Soldier& soldier) {return soldier.hp>0 && soldier.position==cell;});
+        Soldier* victim = attached_at_cell ? &*attached : waiting!=detached_soldiers.end() ? &*waiting : nullptr;
+        if (victim && action.damage>0 && victim->ghost_time<=0 && !victim->shield_charge &&
+            (!attached_at_cell || !spawn_snake.IsInvicible())) {
+            if (action.hit_effect==HitEffect::CrabStun) {
+                if (attached_at_cell && attached==spawn_snake.body.begin()) {
+                    for (auto& soldier : spawn_snake.body) {
+                        soldier.stun_remaining=std::max(soldier.stun_remaining,2.f); soldier.CancelAttack();
+                    }
+                } else {
+                    victim->attack_disabled_remaining=std::max(victim->attack_disabled_remaining,3.f);
+                    victim->CancelAttack();
+                }
+            } else if (action.hit_effect==HitEffect::Binding) {
+                victim->binding_remaining=std::max(victim->binding_remaining,2.f);
+            }
+        }
         if (attached_at_cell) {
             std::vector<Soldier> detached = spawn_snake.DamageNode(cell, action.damage);
             detached_soldiers.insert(detached_soldiers.end(), detached.begin(), detached.end());
@@ -853,6 +1077,9 @@ bool game::FindRecruitSpawnCell(GridPosition& cell) const {
             GridPosition candidate = {x, y};
             if (board.GetCellType(candidate) != GROUND) continue;
             if (healing_shard_active && candidate == healing_shard_position) continue;
+            if (std::any_of(boss_doors.begin(), boss_doors.end(), [&](const BossDoor& door) {
+                return door.room_id == current_room_id && door.position == candidate;
+            })) continue;
             if (SpellBlocksEnemy(candidate)) continue;
             if (std::any_of(world_spells.begin(), world_spells.end(), [candidate](const WorldSpell& spell) {
                 return spell.effect == ItemEffect::GraveBloom && spell.cells.front() == candidate;
@@ -929,3 +1156,70 @@ void game::CleanupDeadEnemies() {
 
 
 
+
+bool game::MovementLocked() const {
+    return std::any_of(spawn_snake.body.begin(),spawn_snake.body.end(),[](const Soldier& s) {
+        return s.hp>0 && (s.stun_remaining>0 || s.binding_remaining>0);
+    });
+}
+void game::UpdateSoldierStatuses(float dt) {
+    for (auto* group : {&spawn_snake.body,&detached_soldiers}) for (auto& s : *group) {
+        s.stun_remaining=std::max(0.f,s.stun_remaining-dt);
+        s.attack_disabled_remaining=std::max(0.f,s.attack_disabled_remaining-dt);
+        s.binding_remaining=std::max(0.f,s.binding_remaining-dt);
+    }
+}
+
+void game::RecordEnemyEncounter(EnemyType type) {
+    if (std::find(encountered_enemies.begin(), encountered_enemies.end(), type) == encountered_enemies.end())
+        encountered_enemies.push_back(type);
+}
+
+void game::DrawEnemyMenu() const {
+    DrawText(TextFormat("ENCOUNTERED %d", static_cast<int>(encountered_enemies.size())), 44, 143, 16, RAYWHITE);
+    if (encountered_enemies.empty()) {
+        DrawText("No enemies encountered yet.", 52, 190, 16, menu_muted);
+        DrawText("Explore rooms to discover enemy information.", 52, 222, 12, menu_muted);
+        return;
+    }
+    constexpr std::size_t visible_rows = 6;
+    const std::size_t selected = std::min(menu_enemy, encountered_enemies.size() - 1);
+    const std::size_t first = selected >= visible_rows ? selected - visible_rows + 1 : 0;
+    DrawLine(270, 143, 270, 442, Fade(menu_muted, .3f));
+    for (std::size_t i = first; i < encountered_enemies.size() && i < first + visible_rows; ++i) {
+        const auto& info = GetEnemyInfo(encountered_enemies[i]);
+        const int y = 182 + static_cast<int>(i - first) * 36;
+        if (i == selected) DrawRectangle(40, y - 6, 220, 30, Fade(menu_accent, .16f));
+        DrawRectangle(48, y, 12, 12, info.color);
+        DrawText(info.name, 70, y, 12, i == selected ? menu_accent : RAYWHITE);
+    }
+    DrawText(TextFormat("%d / %d", static_cast<int>(selected + 1), static_cast<int>(encountered_enemies.size())),
+             48, 408, 12, menu_muted);
+    if (encountered_enemies.size() > visible_rows)
+        DrawText("Up / Down to scroll", 48, 430, 12, menu_muted);
+
+    const auto& info = GetEnemyInfo(encountered_enemies[selected]);
+    DrawRectangle(284, 149, 14, 14, info.color);
+    DrawText(info.name, 306, 148, 16, RAYWHITE);
+    DrawText(TextFormat("Base HP: %d", info.base_hp), 284, 180, 16, menu_accent);
+    // Sections wrap and return their height so longer entries cannot overlap.
+    const auto section = [](const char* label, const char* text, int y) {
+        DrawText(label, 284, y, 12, menu_accent);
+        y += 18;
+        std::istringstream words(text);
+        std::string word, line;
+        while (words >> word) {
+            const auto candidate = line.empty() ? word : line + " " + word;
+            if (!line.empty() && MeasureText(candidate.c_str(), 12) > 300) {
+                DrawText(line.c_str(), 284, y, 12, menu_muted);
+                y += 16;
+                line = word;
+            } else line = candidate;
+        }
+        if (!line.empty()) { DrawText(line.c_str(), 284, y, 12, menu_muted); y += 16; }
+        return y + 10;
+    };
+    int y = section("ATTACK", info.attack, 212);
+    y = section("EFFECTS / DEFENSE", info.effects, y);
+    section("WEAKNESS", info.weakness, y);
+}

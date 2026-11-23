@@ -23,11 +23,14 @@ SoldierStats GetSoldierStats(SoldierType type) {
 
 Soldier::Soldier(SoldierType type)
     : type(type), stats(GetSoldierStats(type)), hp(stats.max_hp) {
+    static std::uint64_t next_runtime_id = 1; // Soldiers are created on the gameplay thread.
+    runtime_id = next_runtime_id++;
 }
 
 // New recruits wait even if their type supports fighting after detachment.
 bool Soldier::CanAttack(bool attached) const {
-    return attached || (has_joined_squad && stats.can_attack_detached);
+    return stun_remaining <= 0 && attack_disabled_remaining <= 0 &&
+           (attached || (has_joined_squad && stats.can_attack_detached));
 }
 
 GridPosition Soldier::GetMeleeCell() const {
@@ -40,10 +43,10 @@ SoldierAction Soldier::ReleaseAttack() {
     switch (stats.attack_style) {
         case AttackStyle::Melee:
             strike_cell = GetMeleeCell();
-            return {{strike_cell}, stats.damage};
+            return {{strike_cell}, stats.damage, {}, position};
         case AttackStyle::Ranged: {
             SoldierAction action;
-            action.projectiles.push_back({position, attack_direction, stats.projectile_speed,
+            action.projectiles.push_back({position, ranged_aim, stats.projectile_speed,
                                           stats.projectile_range, stats.damage});
             return action;
         }
@@ -57,6 +60,7 @@ void Soldier::ResetCombat() {
     attack_direction = {};
     strike_cell = {};
     detected_targets.clear();
+    ranged_aim = {};
 }
 
 void Soldier::CancelAttack() {
@@ -67,6 +71,7 @@ void Soldier::CancelAttack() {
     attack_direction = {};
     strike_cell = {};
     detected_targets.clear();
+    ranged_aim = {};
 }
 
 SoldierAction Soldier::UpdateCombat(const std::vector<std::unique_ptr<Enemy>>& enemies,
@@ -96,6 +101,7 @@ SoldierAction Soldier::UpdateCombat(const std::vector<std::unique_ptr<Enemy>>& e
                 const int dx = detected_targets.front().x - position.x;
                 const int dy = detected_targets.front().y - position.y;
                 attack_direction = {(dx > 0) - (dx < 0), (dy > 0) - (dy < 0)};
+                ranged_aim = {static_cast<float>(dx), static_cast<float>(dy)};
             }
         }
     }
@@ -169,8 +175,7 @@ void Soldier::DrawAttack() const {
     if (stats.attack_style == AttackStyle::Ranged) {
         if (attack_phase == AttackPhase::Prepare || attack_phase == AttackPhase::Attack) {
             Vector2 center = {(position.x + 0.5f) * cellsize, (position.y + 0.5f) * cellsize};
-            Vector2 end = {center.x + attack_direction.x * cellsize * 0.7f,
-                           center.y + attack_direction.y * cellsize * 0.7f};
+            Vector2 end = Vector2Add(center, Vector2Scale(Vector2Normalize(ranged_aim), cellsize * 0.7f));
             DrawLineEx(center, end, attack_phase == AttackPhase::Prepare ? 1.0f : 3.0f, ORANGE);
         }
         return;

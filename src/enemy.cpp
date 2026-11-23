@@ -1,186 +1,422 @@
 #include "include/enemy.h"
+#include <cmath>
+#include <limits>
+
+namespace {
+int Distance(GridPosition a, GridPosition b) {
+    return std::max(std::abs(a.x-b.x), std::abs(a.y-b.y));
+}
+const GridPosition steps[] = {{1,0},{0,1},{-1,0},{0,-1}};
+}
+
+const EnemyInfo& GetEnemyInfo(EnemyType type) {
+    static const EnemyInfo entries[] = {
+        {"Grave Zombie", {116,145,83,255}, 3,
+         "Locks a nearby cell, then strikes for 1 damage.",
+         "No special hit effect.",
+         "Move out of the yellow warning cell before it strikes."},
+        {"Skeleton Archer", {218,213,190,255}, 3,
+         "Aims for 0.7s, then fires a 1-damage arrow.",
+         "Arrows can hit any soldier along their path.",
+         "Dodge after release. Walls and barriers stop arrows."},
+        {"Bone Hound", {183,122,82,255}, 3,
+         "Chases, then rushes up to 3 cells for 1 damage.",
+         "Rush direction locks during its 0.45s warning.",
+         "Step out of the warned lane. Attack during recovery."},
+        {"Skull Crab", {150,105,90,255}, 5,
+         "Opens for 2s, throwing a 1-damage rock halfway through.",
+         "Leader hit: squad stun 2s. Other soldier: no attacks 3s.",
+         "Closed shell blocks all damage. Attack while it is open."},
+        {"Shield Skeleton", {170,190,200,255}, 3,
+         "Approaches and strikes with a sword for 1 damage.",
+         "Its shield blocks the first frontal hit without HP loss.",
+         "Attack from the side or rear, or break its single block."},
+        {"Tombstone Skeleton", {110,115,125,255}, 6,
+         "Slow, heavy melee strikes deal 2 damage.",
+         "Blocks 10 frontal hits. Then moves and attacks faster.",
+         "Side and rear hits bypass the tombstone. Dodge its windup."},
+        {"Timid Ghost", {150,230,230,255}, 3,
+         "Passive. It never attacks the squad.",
+         "First hit starts a 1-1.5s escape timer. It flashes in place.",
+         "Kill it before it escapes. More hits do not reset the timer."},
+        {"Hostile Ghost", {195,125,220,255}, 3,
+         "Once alerted, approaches for a 2-damage melee attack.",
+         "Magenta counter stance blocks one hit and can strike back.",
+         "One hit kills it before alert. Bait its counter, then attack."},
+        {"Necromancer", {120,65,175,255}, 8,
+         "Cycles fireball, binding shot and skeleton summoning.",
+         "Binding holds movement 2s. Up to 4 minions; they outlive it.",
+         "Hit during casting to interrupt and stun it for 1.5s."}
+    };
+    const auto index = static_cast<std::size_t>(type);
+    return entries[index < sizeof(entries)/sizeof(entries[0]) ? index : 0];
+}
 
 Enemy::Enemy(GridPosition position, EnemyType type)
-    : GameObject(position), type(type)
-{
+    : GameObject(position), type(type), home_position(position) {
+    static std::uint64_t next_id = 1;
+    runtime_id = next_id++;
+    hp = GetEnemyInfo(type).base_hp;
+    movement_interval = .3f;
+    switch (type) {
+        case EnemyType::GraveZombie: observation_radius=1; break;
+        case EnemyType::SkeletonArcher:
+            observation_radius=6; prepare_duration=.7f; recovery_duration=1.5f; break;
+        case EnemyType::BoneHound:
+            observation_radius=8; roam_radius=8; movement_interval=.08f;
+            prepare_duration=.45f; recovery_duration=1.2f; break;
+        case EnemyType::SkullCrab:
+            observation_radius=6; roam_radius=4;
+            prepare_duration=1; attack_duration=1; recovery_duration=2; break;
+        case EnemyType::ShieldSkeleton:
+            observation_radius=5; roam_radius=5; armor_hits=1; prepare_duration=.6f; break;
+        case EnemyType::TombstoneSkeleton:
+            observation_radius=5; roam_radius=5; armor_hits=10;
+            movement_interval=.6f; prepare_duration=1; recovery_duration=1.5f; break;
+        case EnemyType::TimidGhost:
+            observation_radius=5; roam_radius=4; break;
+        case EnemyType::HostileGhost:
+            observation_radius=6; roam_radius=5; prepare_duration=.8f; recovery_duration=1.5f; break;
+        case EnemyType::Necromancer:
+            observation_radius=7; roam_radius=5; prepare_duration=1.2f; recovery_duration=2; break;
+    }
 }
 
-const char* Enemy::GetName() const {
-    switch (type) {
-        case EnemyType::GraveZombie: return "Grave Zombie";
-    }
-    return "Unknown enemy";
-}
+const char* Enemy::GetName() const { return GetEnemyInfo(type).name; }
 
 void Enemy::Draw() const {
-    DrawRectangle(
-    position.x * cellsize,
-    position.y * cellsize,
-    cellsize,
-    cellsize,
-    Color{116, 145, 83, 255} // Grave Zombie placeholder; attacks retain warning/strike colors.
-    );
-    std::string hp_text = std::to_string(hp);
-    DrawText(hp_text.c_str(), position.x * cellsize, position.y * cellsize - cellsize, 14, darkGreen);
-    if (attack_phase == AttackPhase::Prepare) {
-        for (const auto& cell : pending_target) {
-            DrawRectangle(
-                cell.x * cellsize,
-                cell.y * cellsize,
-                cellsize,
-                cellsize,
-                Fade(YELLOW, 0.5f)
-            );
-        }
-    } else if (attack_phase == AttackPhase::Attack) {
-        for (const auto& cell : visible_attack_zone) {
-            DrawRectangle(
-                cell.x * cellsize,
-                cell.y * cellsize,
-                cellsize,
-                cellsize,
-                Fade(RED, 0.5f)
-            );
-        }
+    Color color = GetEnemyInfo(type).color;
+    if (escape_remaining >= 0) color = static_cast<int>(escape_remaining*10)%2 ? WHITE : SKYBLUE;
+    DrawRectangle(position.x*cellsize, position.y*cellsize, cellsize, cellsize, color);
+    const Vector2 center{(position.x+.5f)*cellsize, (position.y+.5f)*cellsize};
+    const Vector2 forward = Vector2Normalize({float(facing.x),float(facing.y)});
+    // Short cone edges make facing readable without filling the playfield.
+    for (float angle : {-60.f,60.f}) {
+        const Vector2 edge = Vector2Rotate(forward,angle*DEG2RAD);
+        DrawLineV(center,Vector2Add(center,Vector2Scale(edge,cellsize*1.3f)),Fade(YELLOW,.5f));
     }
-
+    DrawLineEx(center,Vector2Add(center,Vector2Scale(forward,cellsize*.6f)),2,YELLOW);
+    if (armor_hits>0 || (type==EnemyType::SkullCrab && attack_phase!=AttackPhase::Prepare && attack_phase!=AttackPhase::Attack))
+        DrawCircleLines(center.x,center.y,cellsize*.65f,GRAY);
+    if (type==EnemyType::HostileGhost && attack_phase==AttackPhase::Prepare)
+        DrawCircleLines(center.x,center.y,cellsize*.8f,MAGENTA);
+    DrawText(TextFormat("%d",hp),position.x*cellsize,position.y*cellsize-cellsize,14,darkGreen);
+    for (const auto cell : attack_phase==AttackPhase::Prepare ? pending_target : visible_attack_zone)
+        DrawRectangle(cell.x*cellsize,cell.y*cellsize,cellsize,cellsize,
+                      Fade(attack_phase==AttackPhase::Prepare ? YELLOW : RED,.45f));
+    if (type==EnemyType::Necromancer && attack_phase==AttackPhase::Prepare)
+        DrawCircleLines(center.x,center.y,cellsize,spell_cycle==2 ? PURPLE : ORANGE);
 }
 
-void Enemy::TakeDamage(int damage) {
-    if (damage <= 0 || IsDead()) {
+void Enemy::TakeDamage(int damage) { TakeDamage(damage,position); }
+void Enemy::TakeDamage(int damage, GridPosition source) {
+    if (damage<=0 || IsDead()) return;
+    if (type==EnemyType::SkullCrab && attack_phase!=AttackPhase::Prepare && attack_phase!=AttackPhase::Attack) return;
+    const int dx=source.x-position.x, dy=source.y-position.y;
+    if (armor_hits>0 && dx*facing.x+dy*facing.y>0) {
+        --armor_hits;
+        if (type==EnemyType::TombstoneSkeleton && armor_hits==0) {
+            movement_interval=.15f; prepare_duration=.45f;
+        }
         return;
     }
-    // decrease HP when take damge
-    hp -= damage;
-    if (hp < 0) hp = 0;
+    if (type==EnemyType::HostileGhost && alerted && attack_phase==AttackPhase::Prepare && !counter_triggered) {
+        counter_triggered=true; counter_target=source;
+        pending_target = Distance(position,source)<=1 ? std::vector<GridPosition>{source} : std::vector<GridPosition>{};
+        return;
+    }
+    if (type==EnemyType::HostileGhost && !alerted) hp=0;
+    else hp=std::max(0,hp-damage);
+    if (type==EnemyType::TimidGhost && escape_remaining<0) escape_remaining=GetRandomValue(1000,1500)/1000.f;
+    if (type==EnemyType::Necromancer && attack_phase==AttackPhase::Prepare) {
+        stun_remaining=1.5f;
+        pending_target.clear(); ChangeAttackPhase(AttackPhase::End);
+    }
+}
+bool Enemy::IsDead() const { return hp<=0 || escaped; }
+void Enemy::ApplySlow(float duration) { slow_remaining=std::max(slow_remaining,duration); }
+void Enemy::OnSnakeEnter(Snake&) {}
+void Enemy::ChangeAttackPhase(AttackPhase next) { attack_phase=next; phase_elapsed=0; }
+bool Enemy::InPatrol(GridPosition cell) const { return Distance(cell,home_position)<=roam_radius; }
+
+bool Enemy::CanSee(const Board& board, GridPosition target, int radius) const {
+    const float dx=target.x-position.x, dy=target.y-position.y;
+    const float length=std::sqrt(dx*dx+dy*dy);
+    if (length<=0 || length>radius) return false;
+    const float facing_length=std::sqrt(float(facing.x*facing.x+facing.y*facing.y));
+    if (dx*facing.x+dy*facing.y < .5f*length*facing_length) return false;
+    // Supercover ray: closed corners cannot be seen through.
+    int x=position.x,y=position.y;
+    const int sx=(dx>0)-(dx<0), sy=(dy>0)-(dy<0);
+    const float tx=dx ? 1/std::abs(dx) : 1e9f, ty=dy ? 1/std::abs(dy) : 1e9f;
+    float nx=tx*.5f,ny=ty*.5f;
+    const auto opaque=[&](GridPosition c) { return !board.IsInside(c) || board.GetCellType(c)==WALL || board.GetCellType(c)==NONE; };
+    while (x!=target.x || y!=target.y) {
+        if (std::abs(nx-ny)<1e-6f) {
+            if (opaque({x+sx,y}) || opaque({x,y+sy})) return false;
+            x+=sx; y+=sy; nx+=tx; ny+=ty;
+        } else if (nx<ny) { x+=sx; nx+=tx; }
+        else { y+=sy; ny+=ty; }
+        if (opaque({x,y})) return false;
+    }
+    return true;
 }
 
-bool Enemy::IsDead() const {
-    return hp <= 0;
+bool Enemy::FindNearestSoldier(const Board& board,const Snake& snake,const std::vector<Soldier>& waiting,GridPosition& target) {
+    const auto valid=[&](const Soldier& soldier,int radius) {
+        const int dx=soldier.position.x-position.x,dy=soldier.position.y-position.y;
+        return soldier.hp>0 && dx*dx+dy*dy<=radius*radius;
+    };
+    for (const auto* group : {&snake.body,&waiting}) {
+        const int radius=group==&snake.body ? std::max(1,observation_radius-detection_reduction) : observation_radius;
+        for (const auto& soldier : *group)
+            if (tracked_soldier_id && soldier.runtime_id==tracked_soldier_id && valid(soldier,radius)) {
+                target=soldier.position; return true;
+            }
+    }
+    tracked_soldier_id=0;
+    int best=std::numeric_limits<int>::max();
+    for (const auto* group : {&snake.body,&waiting}) {
+        const int radius=group==&snake.body ? std::max(1,observation_radius-detection_reduction) : observation_radius;
+        for (const auto& soldier : *group) {
+            if (!valid(soldier,radius) || !CanSee(board,soldier.position,radius)) continue;
+            const int dx=soldier.position.x-position.x,dy=soldier.position.y-position.y;
+            if (dx*dx+dy*dy<best) { best=dx*dx+dy*dy; target=soldier.position; tracked_soldier_id=soldier.runtime_id; }
+        }
+    }
+    if (tracked_soldier_id) alerted=true;
+    return tracked_soldier_id!=0;
 }
 
-void Enemy::ApplySlow(float duration) {
-    slow_remaining = std::max(slow_remaining, duration);
+bool Enemy::SafeStep(const Board& board,const Snake& snake,const std::vector<Soldier>& waiting,
+                     const std::vector<GridPosition>& occupied,GridPosition cell) const {
+    if ((!InPatrol(cell) && (InPatrol(position) || Distance(cell,home_position)>=Distance(position,home_position))) ||
+        !board.IsWalkable(cell) || board.IsLethal(cell) ||
+        std::find(occupied.begin(),occupied.end(),cell)!=occupied.end()) return false;
+    const auto at=[&](const Soldier& s){return s.hp>0 && s.position==cell;};
+    return !std::any_of(snake.body.begin(),snake.body.end(),at) && !std::any_of(waiting.begin(),waiting.end(),at);
 }
 
-void Enemy::OnSnakeEnter(Snake& snake) {
-    // TakeDamage(1);
+void Enemy::Patrol(const Board& board,const Snake& snake,const std::vector<Soldier>& waiting,
+                   const std::vector<GridPosition>& occupied,float dt) {
+    if (looking) {
+        look_elapsed+=dt; look_turn_elapsed+=dt;
+        if (look_turn_elapsed>=.4f) { facing={-facing.y,facing.x}; look_turn_elapsed=0; }
+        if (look_elapsed>=1.6f) { looking=false; look_elapsed=0; patrol_elapsed=0; }
+        return;
+    }
+    patrol_elapsed+=dt;
+    if (patrol_elapsed>=2) { looking=true; look_elapsed=look_turn_elapsed=0; movement_elapsed=0; return; }
+    movement_elapsed+=dt;
+    if (movement_elapsed<std::max(.3f,movement_interval)) return;
+    movement_elapsed=0;
+    std::vector<GridPosition> options;
+    for (auto step:steps) {
+        GridPosition cell{position.x+step.x,position.y+step.y};
+        if (SafeStep(board,snake,waiting,occupied,cell)) options.push_back(cell);
+    }
+    if (!options.empty()) {
+        const auto next=options[GetRandomValue(0,int(options.size())-1)];
+        facing={next.x-position.x,next.y-position.y}; position=next;
+    }
 }
 
-void Enemy::ChangeAttackPhase(AttackPhase next) {
-    attack_phase = next;
-    phase_elapsed = 0.0f;
+void Enemy::MoveToward(const Board& board,const Snake& snake,const std::vector<Soldier>& waiting,
+                       const std::vector<GridPosition>& occupied,GridPosition target,float dt,bool retreat) {
+    movement_elapsed+=dt;
+    if (movement_elapsed<movement_interval) return;
+    movement_elapsed=0;
+    std::vector<GridPosition> options;
+    int best=std::abs(position.x-target.x)+std::abs(position.y-target.y);
+    for (auto step:steps) {
+        GridPosition next{position.x+step.x,position.y+step.y};
+        if (!SafeStep(board,snake,waiting,occupied,next)) continue;
+        int d=std::abs(next.x-target.x)+std::abs(next.y-target.y);
+        if (retreat ? d<best : d>best) continue;
+        if (d!=best) { options.clear(); best=d; }
+        options.push_back(next);
+    }
+    if (!options.empty()) position=options[GetRandomValue(0,int(options.size())-1)];
 }
 
-EnemyAction Enemy::Update(const Board& board, const Snake& snake,
-                          const std::vector<Soldier>& detached_soldiers, float delta_time) {
-    if (IsDead()) {
+EnemyAction Enemy::Update(const Board& board,const Snake& snake,const std::vector<Soldier>& waiting,
+                          float dt,const std::vector<GridPosition>& occupied) {
+    if (IsDead() || dt<0) return {};
+    if (escape_remaining>=0) {
+        escape_remaining-=dt;
+        if (escape_remaining<=0) escaped=true;
         return {};
     }
-
-    // Slow affects movement only; attack phases still use real gameplay time.
-    const float slowed_time = std::min(delta_time, slow_remaining);
-    slow_remaining = std::max(0.0f, slow_remaining - delta_time);
-    if (attack_phase != AttackPhase::Ready) {
-        return UpdateAttack(delta_time);
+    if (stun_remaining>0) { stun_remaining=std::max(0.f,stun_remaining-dt); return {}; }
+    const float slowed=std::min(dt,slow_remaining);
+    slow_remaining=std::max(0.f,slow_remaining-dt);
+    const float move_time=dt-slowed*.5f;
+    if (!InPatrol(position)) {
+        tracked_soldier_id=0; pending_target.clear();
+        if (attack_phase==AttackPhase::Prepare) ChangeAttackPhase(AttackPhase::End);
+        MoveToward(board,snake,waiting,occupied,home_position,move_time);
+        return {};
     }
-
-    return UpdateBehavior(board, snake, detached_soldiers, delta_time - slowed_time * 0.5f);
+    if (type==EnemyType::TimidGhost) { Patrol(board,snake,waiting,occupied,move_time); return {}; }
+    if (type==EnemyType::BoneHound) return UpdateHound(board,snake,waiting,occupied,dt,move_time);
+    if (attack_phase==AttackPhase::Prepare) {
+        if (type==EnemyType::SkeletonArcher || type==EnemyType::SkullCrab || type==EnemyType::Necromancer) {
+            GridPosition target;
+            if (!FindNearestSoldier(board,snake,waiting,target)) {
+                pending_target.clear(); ChangeAttackPhase(AttackPhase::End); return {};
+            }
+            pending_target={target}; facing={target.x-position.x,target.y-position.y};
+        }
+        if (type==EnemyType::Necromancer && spell_cycle==2) {
+            phase_elapsed+=dt;
+            if (phase_elapsed<prepare_duration) return {};
+            EnemyAction action;
+            if (living_summons<4) {
+                for (auto step:steps) {
+                    GridPosition cell{position.x+step.x,position.y+step.y};
+                    if (SafeStep(board,snake,waiting,occupied,cell)) { action.summons.push_back(cell); break; }
+                }
+            }
+            spell_cycle=0; ChangeAttackPhase(AttackPhase::Attack); return action;
+        }
+        return UpdateAttack(dt);
+    }
+    if (attack_phase!=AttackPhase::Ready) {
+        if (attack_phase==AttackPhase::End && type!=EnemyType::SkullCrab) Patrol(board,snake,waiting,occupied,move_time);
+        if (attack_phase==AttackPhase::End && type==EnemyType::SkullCrab) {
+            GridPosition target;
+            if (FindNearestSoldier(board,snake,waiting,target) && Distance(position,target)<4)
+                MoveToward(board,snake,waiting,occupied,target,move_time,true);
+            else Patrol(board,snake,waiting,occupied,move_time);
+        }
+        return UpdateAttack(dt);
+    }
+    GridPosition target;
+    if (!FindNearestSoldier(board,snake,waiting,target)) { Patrol(board,snake,waiting,occupied,move_time); return {}; }
+    facing={target.x-position.x,target.y-position.y};
+    const bool ranged=type==EnemyType::SkeletonArcher || type==EnemyType::SkullCrab || type==EnemyType::Necromancer;
+    if (!ranged && Distance(position,target)>1) {
+        MoveToward(board,snake,waiting,occupied,target,move_time); return {};
+    }
+    if (target==position) return {}; // No contact damage.
+    pending_target={target}; movement_elapsed=0; looking=false; counter_triggered=false;
+    ChangeAttackPhase(AttackPhase::Prepare);
+    return {};
 }
 
-EnemyAction Enemy::UpdateAttack(float delta_time) {
-    phase_elapsed += delta_time;
-
+EnemyAction Enemy::UpdateAttack(float dt) {
+    phase_elapsed+=dt;
     switch (attack_phase) {
         case AttackPhase::Prepare: {
-            if (phase_elapsed < prepare_duration) {
-                return {};
-            }
-
+            if (phase_elapsed<prepare_duration) return {};
             EnemyAction action;
-            action.attack_zone = pending_target;
-            action.damage = 1;
-            visible_attack_zone = action.attack_zone;
-            ChangeAttackPhase(AttackPhase::Attack);
-            return action;
+            if (pending_target.empty()) { ChangeAttackPhase(AttackPhase::End); return {}; }
+            const auto target=pending_target.front();
+            if (type==EnemyType::SkeletonArcher || type==EnemyType::SkullCrab || type==EnemyType::Necromancer) {
+                ProjectileSpawn shot;
+                shot.position=position; shot.direction={float(target.x-position.x),float(target.y-position.y)};
+                shot.speed=15; shot.max_distance=10; shot.hostile=true;
+                if (type==EnemyType::SkullCrab) { shot.visual=ProjectileVisual::Rock; shot.hit_effect=HitEffect::CrabStun; shot.speed=10; }
+                if (type==EnemyType::Necromancer) {
+                    shot.visual=spell_cycle==0 ? ProjectileVisual::Fireball : ProjectileVisual::Binding;
+                    shot.hit_effect=spell_cycle==0 ? HitEffect::None : HitEffect::Binding;
+                    spell_cycle=(spell_cycle+1)%3;
+                }
+                action.projectiles.push_back(shot);
+            } else {
+                action.attack_zone=pending_target;
+                action.damage=type==EnemyType::TombstoneSkeleton || type==EnemyType::HostileGhost ? 2 : 1;
+                if (type==EnemyType::HostileGhost && counter_triggered) {
+                    // The counter is a short-range strike, never a remote damage hit.
+                    action.attack_zone.clear();
+                    if (Distance(position,counter_target)<=1) action.attack_zone.push_back(counter_target);
+                }
+                visible_attack_zone=action.attack_zone;
+            }
+            ChangeAttackPhase(AttackPhase::Attack); return action;
         }
         case AttackPhase::Attack:
-            if (phase_elapsed >= attack_duration) {
-                visible_attack_zone.clear();
-                pending_target.clear();
-                ChangeAttackPhase(AttackPhase::End);
-            }
+            if (phase_elapsed>=attack_duration) { visible_attack_zone.clear(); pending_target.clear(); ChangeAttackPhase(AttackPhase::End); }
             return {};
         case AttackPhase::End:
-            if (phase_elapsed >= recovery_duration) {
-                ChangeAttackPhase(AttackPhase::Ready);
-            }
+            if (phase_elapsed>=recovery_duration) ChangeAttackPhase(AttackPhase::Ready);
             return {};
-        case AttackPhase::Ready:
-            return {};
+        case AttackPhase::Ready: return {};
     }
-
     return {};
 }
-
-EnemyAction Enemy::UpdateBehavior(const Board& board, const Snake& snake,
-                                  const std::vector<Soldier>& detached_soldiers, float delta_time) {
-    movement_elapsed =
-        std::min(movement_interval, movement_elapsed + delta_time);
-
-    // Prefer attached soldiers, then inspect detached soldiers in storage order.
-    GridPosition target_position;
-    const auto find_target = [&](const std::vector<Soldier>& soldiers, int radius) {
-        for (const auto& soldier : soldiers) {
-            if (soldier.hp <= 0) continue;
-            int dx = soldier.position.x - position.x;
-            int dy = soldier.position.y - position.y;
-            if (dx == 0 && dy == 0) continue;
-            if (std::abs(dx) <= radius && std::abs(dy) <= radius) {
-                target_position = soldier.position;
-                return true;
-            }
-        }
-        return false;
+EnemyAction Enemy::UpdateHound(const Board& board, const Snake& snake, const std::vector<Soldier>& waiting,
+                               const std::vector<GridPosition>& occupied, float delta_time, float movement_time) {
+    const auto blocked = [&](GridPosition cell) {
+        return !InPatrol(cell) || !board.IsWalkable(cell) || board.IsLethal(cell) ||
+               std::find(occupied.begin(), occupied.end(), cell) != occupied.end();
     };
-    bool target_found = find_target(snake.body, std::max(1, observation_radius - detection_reduction)) ||
-                        find_target(detached_soldiers, observation_radius);
-    // if player inside observe zone, attack the player direction
-    if (target_found) {
-        pending_target.clear();
-        pending_target.push_back(target_position);
-        ChangeAttackPhase(AttackPhase::Prepare);
+    const auto soldier_at = [&](GridPosition cell) {
+        const auto at = [cell](const Soldier& soldier) { return soldier.hp > 0 && soldier.position == cell; };
+        return std::any_of(snake.body.begin(), snake.body.end(), at) || std::any_of(waiting.begin(), waiting.end(), at);
+    };
+    const auto rush_path = [&](GridPosition direction, int limit) {
+        std::vector<GridPosition> path;
+        GridPosition from = position;
+        for (int step = 0; step < limit; ++step) {
+            const GridPosition next{from.x + direction.x, from.y + direction.y};
+            if (blocked(next) || (direction.x && direction.y &&
+                (blocked({next.x, from.y}) || blocked({from.x, next.y})))) break;
+            path.push_back(next);
+            if (soldier_at(next)) break;
+            from = next;
+        }
+        return path;
+    };
+    if (attack_phase == AttackPhase::Prepare) {
+        phase_elapsed += delta_time;
+        if (phase_elapsed < prepare_duration) return {};
+        // Direction stays locked, but obstacles/occupants are rechecked at release.
+        EnemyAction action;
+        action.attack_zone = rush_path(rush_direction, static_cast<int>(pending_target.size()));
+        action.damage = 1;
+        for (const auto cell : action.attack_zone) {
+            if (soldier_at(cell)) break; // Bite without ending inside the victim.
+            position = cell;
+        }
+        visible_attack_zone = action.attack_zone;
+        ChangeAttackPhase(AttackPhase::Attack);
+        return action;
+    }
+    if (attack_phase != AttackPhase::Ready) return UpdateAttack(delta_time);
+    GridPosition target;
+    if (!FindNearestSoldier(board, snake, waiting, target)) {
+        Patrol(board, snake, waiting, occupied, movement_time);
         return {};
     }
-    // if player not inside enemy observe zone move randomly
-    // moving enemy
-    if (movement_elapsed < movement_interval) {
-        return {};
+    facing = {target.x - position.x, target.y - position.y};
+    const int dx = target.x - position.x, dy = target.y - position.y;
+    if (dx == 0 && dy == 0) return {}; // Remember an overlapping target without contact damage.
+    const GridPosition facing{(dx > 0) - (dx < 0), (dy > 0) - (dy < 0)};
+    if (std::max(std::abs(dx), std::abs(dy)) <= 3 &&
+        (dx == 0 || dy == 0 || std::abs(dx) == std::abs(dy))) {
+        const auto path = rush_path(facing, 3);
+        if (std::find(path.begin(), path.end(), target) != path.end()) {
+            rush_direction = facing;
+            pending_target = path;
+            movement_elapsed = 0;
+            ChangeAttackPhase(AttackPhase::Prepare);
+            return {};
+        }
     }
-    movement_elapsed -= movement_interval;
-    // random move direction
-    int direction = GetRandomValue(0,3);
-    GridPosition next_pos = position;
-    switch (direction) {
-        case 0: // up
-            next_pos.y -= 1;
-            break;
-        case 1: // right
-            next_pos.x += 1;
-            break;
-        case 2: // down
-            next_pos.y += 1;
-            break;
-        case 3: // left
-            next_pos.x -=1;
-            break;
+    movement_elapsed = std::min(movement_interval, movement_elapsed + movement_time);
+    if (movement_elapsed < movement_interval) return {};
+    movement_elapsed = 0;
+    std::vector<GridPosition> options;
+    int best = std::abs(dx) + std::abs(dy);
+    for (const auto offset : {GridPosition{1, 0}, GridPosition{-1, 0}, GridPosition{0, 1}, GridPosition{0, -1}}) {
+        const GridPosition next{position.x + offset.x, position.y + offset.y};
+        const int distance = std::abs(next.x - target.x) + std::abs(next.y - target.y);
+        if (blocked(next) || soldier_at(next) || distance >= std::abs(dx) + std::abs(dy) || distance > best) continue;
+        if (distance < best) { options.clear(); best = distance; }
+        options.push_back(next);
     }
-    // check for walkable
-    if (board.IsWalkable(next_pos) &&
-        !board.IsLethal(next_pos))
-    {
-        position = next_pos;
-        return {};
-    }
+    if (!options.empty()) position = options[GetRandomValue(0, static_cast<int>(options.size()) - 1)];
     return {};
 }
+

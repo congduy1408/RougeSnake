@@ -1,6 +1,6 @@
 # Rouge Snake — Game Design and Implementation
 
-Updated: 2026-11-15 (Asia/Ho_Chi_Minh). This is the current squad-game reference. Implemented behavior, prototype tuning, future plans, and historical verification are distinguished below. Source code remains authoritative for implementation details.
+Updated: 2026-11-19 (Asia/Ho_Chi_Minh). This is the current squad-game reference. Implemented behavior, prototype tuning, future plans, and historical verification are distinguished below. Source code remains authoritative for implementation details.
 
 We are continuing development of Rouge Snake.
 
@@ -10,7 +10,7 @@ We will follow a design-first workflow: discuss a feature, agree on its structur
 
 Do not modify any source files unless I explicitly request it.
 
-The implemented prototype includes squad combat, detachment/rescue, random recruitment, healing consumables, limited leader-owned inventory, fourteen filler items, seven spells, three auras, menus, and a separate native remote-play companion. Food, score, and combo are inactive. Enemy variety, full cipher progression, boss gates, and victory content are future work.
+The implemented prototype includes squad combat, detachment/rescue, random recruitment, healing consumables, limited leader-owned inventory, fourteen filler items, seven spells, three auras, menus, and a separate native remote-play companion. Food, score, and combo are inactive. All nine regular Crypt enemy types are implemented as prototypes. Enemy rewards, encounter encyclopedia, full cipher progression, boss gates, and victory content remain future work.
 
 Development follows the design-first workflow above; implementation status and agreed next steps are recorded below.
 
@@ -119,35 +119,108 @@ This is the Rouge Snake squad route. It adds an encounter after the normal final
 - Snake reports its death through `IsDead()`. Game switches to `GAMEOVER` and stops gameplay processing when death is detected.
 - Damage is caused by explicit attacks. Contact or movement overlap alone damages neither the Snake nor enemies. Terrain hazards remain lethal independently of node HP or attack protection.
 
-## Grave Zombie (implemented named baseline)
+## Regular Crypt enemies (implemented prototypes, 2026-11-19)
 
-- EnemyType::GraveZombie identifies the existing basic enemy without a new subclass/manager. GetName() returns Grave Zombie. Existing Enemy(position) callers default to this type.
-- Both legacy `enemy` and explicit `grave_zombie` map object markers spawn this type. Existing maps/editor output stay compatible; the editor does not yet provide a dedicated built-in Zombie brush. Unknown object markers are not automatically enemies.
-- Balance/behavior are preserved: 3 HP, 0.1-second random movement attempts on safe terrain, radius-1 square detection including diagonals, attached-before-waiting target priority, own-cell exclusion, 0.5-second Prepare, one 1-damage strike, 0.08-second Attack display and 1-second recovery. No contact damage, chasing, grave-hole respawn, or loot was added.
-- Muted green square is temporary Zombie art. HP labels and yellow warning/red strike indicators remain. Existing slowing, aura targeting reduction, spell damage and soldier combat still apply.
-- Release/Debug builds and grave_zombie_test.cpp passed for identity, 3 HP, locked target/phase timing, detached targets, no contact damage, terrain safety and both marker names. Four existing enemy/spell/aura gameplay regression executables also passed. Visual verification remains pending.
-- Next: design Skeleton Archer targeting/telegraph/projectile rules before implementing it. Continuous/free projectile movement is deferred; squad movement remains grid-based.
+The nine regular enemy types are implemented. This section supersedes the earlier square detection, unrestricted Zombie/Hound wandering, and three-teleport Timid Ghost concepts. Enemy-specific animation and visual/balance review remain pending. Bosses and loot rewards are deferred.
+
+### Shared vision, memory and patrol
+
+- New target acquisition uses a **120-degree cone** and Euclidean distance. Walls, empty/outside terrain and temporary spell barriers block sight; closed diagonal corners cannot be seen through. Initial facing is right. Small yellow cone edges/facing lines indicate orientation without filling the playfield.
+- Acquire the nearest visible living attached/waiting soldier. Squared distance orders candidates; ties prefer attached head-to-tail, then waiting storage order. Grave Shade reduces attached-target radius by one, minimum one; waiting-target radius is unchanged.
+- Combat enemies remember the acquired soldier by runtime_id while alive, present and within current detection distance. Facing and wall occlusion do not erase existing memory. Do not switch merely because another soldier is closer. Out-of-range/dead/removed targets clear memory; a new target must pass cone/visibility acquisition. Preserve identity through vector changes, detach/rescue. Room recreation/restart clears enemy memory.
+- Each enemy has a square patrol region centered on its original spawn. Patrol for two movement seconds, stop for 1.6 seconds to look around, turning 90 degrees every 0.4 seconds, then resume. Idle steps take at least 0.3 seconds. Enemies wander by default; stationary types require explicit user instruction.
+- Patrol, pursuit, retreat and Hound rush stay inside their region. Displaced enemies prioritize safe distance-reducing steps home before engaging; blocked returns/pursuit wait rather than using pathfinding detours. Avoid walls, gaps, temporary barriers, living soldiers and other living enemies. Home never follows movement or SetPosition.
+- Warnings/attacks are stationary. Archer and most regular enemies patrol during recovery; Hound recovery remains stationary. Crab retreats from nearby targets during closed recovery, otherwise patrols. Ice Spike slows movement/search progress, not attack/recovery clocks. Pause freezes simulation.
+- No contact damage. All damage comes from explicit released strikes/projectiles. Enemy HP labels, warning cells, shell/shield/counter rings and colors are prototype visuals.
+
+| Enemy | HP | Detection radius | Patrol radius | Placeholder color | Debug spawn |
+| --- | --- | --- | --- | --- | --- |
+| Grave Zombie | 3 | 1 | 3 | Moss green #749153 | Existing room markers |
+| Skeleton Archer | 3 | 6 | 3 | Ivory #DAD5BE | H |
+| Bone Hound | 3 | 8 | 8 | Brown #B77A52 | N |
+| Skull Crab | 5 | 6 | 4 | Reddish brown #96695A | M, first |
+| Shield Skeleton | 3 | 5 | 5 | Pale blue-gray #AABEC8 | M, second |
+| Tombstone Skeleton | 6 | 5 | 5 | Dark gray #6E737D | M, third |
+| Timid Ghost | 3 | Passive, no attack acquisition | 4 | Light cyan #96E6E6 | M, fourth |
+| Hostile Ghost | 3 once alerted | 6 | 5 | Light purple #C37DDC | M, fifth |
+| Necromancer | 8 | 7 | 5 | Dark purple #7841AF | M, sixth |
+
+M cycles the six new types and displays the spawned name. Ground placement uses the existing safe unoccupied-ground finder. Existing authored maps are unchanged. Named markers: grave_zombie, skeleton_archer, bone_hound, skull_crab, shield_skeleton, tombstone_skeleton, timid_ghost, hostile_ghost, necromancer. Legacy enemy remains a Grave Zombie; unknown markers do not automatically become enemies. The editor has not gained dedicated brushes for the roster.
+
+### Grave Zombie
+
+- Default Enemy(position) type. Acquire via shared radius-one cone, lock the target cell, warn 0.5 seconds, strike once for one damage, display 0.08 seconds, recover one second. No grave-hole respawn or loot.
+- Previously documented diagonal square detection and 0.1-second unbounded random walking are superseded by shared circular vision and bounded patrols.
+
+### Skeleton Archer
+
+- Original radius-three home bound remains. Shared radius-six cone acquisition and range-limited memory replace nearest-every-frame square acquisition.
+- During its 0.7-second warning, aim at the remembered soldier's current center. If no eligible target remains, cancel into recovery. Release one arbitrary-angle, non-homing hostile arrow: one damage, 240 px/s, 160 px range, 2 px collision radius. Attack display 0.08 seconds; recovery 1.5 seconds with patrol movement.
+- No close-range stab or tactical retreat yet. Released arrows survive shooter death and use shared projectile interception/protection rules.
+
+### Bone Hound
+
+- Pursue the remembered soldier with safe distance-reducing cardinal steps every 0.08 seconds, within the radius-eight patrol region. Grave Shade reduces attached detection to seven. Idle patrol follows the shared stop/look cycle.
+- Within three cells and aligned cardinally/diagonally, lock a rush lane and warn for 0.45 seconds. Release a one-damage rush bite along that lane, at most three cells; attack display 0.08 seconds and stationary recovery 1.2 seconds.
+- Recheck terrain/occupancy on release without extending the warned lane or retargeting. Walls, gaps, barriers, peers and blocked diagonal corners stop the rush. Stop before the first living soldier, including their cell in the bite zone. Targets can dodge the locked lane. Own-cell overlap causes no bite/contact damage. Retreat/jump-back remains deferred.
+
+### Skull Crab
+
+- Completely blocks damage while closed. Opens only during one-second Prepare plus one-second Attack; the rock releases halfway through this two-second exposed sequence. Leaving target eligibility during warning can cancel the attack.
+- One-damage rock, 160 px/s, 160 px range, reusable CrabStun hit effect. Closed recovery lasts two seconds. During recovery, reposition away if a target is within four cells; otherwise patrol. All movement stays within bounds.
+
+### Shield Skeleton
+
+- Approaches for a short-sword strike: one damage, 0.6-second warning, 0.08-second display, one-second recovery.
+- First frontal hit consumes its single shield block without reducing body HP. Side/rear hits bypass shield; the block never regenerates. Frontal means the source lies in the facing half-plane (positive facing/offset dot product).
+
+### Tombstone Skeleton
+
+- Six body HP and ten frontal hit blocks, counted by hits rather than damage. Side/rear attacks damage the body directly. A blocked hit does not reduce HP.
+- Armored movement interval 0.6 seconds; two-damage adjacent strike after one-second warning, 0.08-second display, 1.5-second recovery.
+- After the tenth frontal block, tombstone stays broken: movement interval 0.15 seconds, warning 0.45 seconds, two-damage fist strikes. No armor restoration.
+
+### Timid Ghost
+
+- Passive, never attacks. Three HP. The first damaging hit starts a random **1–1.5 second escape countdown**. Remain stationary and vulnerable until killed or the timer expires. Later hits do not reset or interrupt that timer.
+- Expiry removes it permanently from the current room without a kill reward; it does not relocate elsewhere. The old three-teleport limit is removed. Fatal hits kill normally before an escape can occur. Flashes white/cyan as a temporary warning; detailed teleport animation is deferred.
+
+### Hostile Ghost
+
+- Any positive hit kills it while never alerted. Cone acquisition permanently marks it alerted for that enemy lifetime; thereafter it has ordinary three HP.
+- Approach for a two-damage melee attack with 0.8-second counter warning, 0.08-second display and 1.5-second recovery. Magenta ring marks counter stance.
+- The first incoming hit during warning is blocked and counter-targets its source if adjacent. Further hits damage normally. A distant shooter cannot be damaged by a remote counter; the attack can end without a strike. Target cells stay locked for the melee release.
+
+### Necromancer
+
+- Eight HP. Cycle Fireball, Binding, Summon with 1.2-second casting, 0.08-second display and two-second recovery. Fireball and Binding projectiles deal one damage, travel 240 px/s for 160 px, and use shared swept collision.
+- Binding stops movement for two seconds while attacks remain enabled. A bound attached soldier holds the following column; waiting soldiers remain stationary as usual.
+- Damage during casting interrupts it into recovery and stuns the caster for 1.5 seconds. Attack clocks resume after stun. No interruption from blocked/non-damaging hits.
+- Summon one Shield Skeleton on a safe adjacent cell, maximum four living minions per caster. Failed crowded/capped casts produce no minion. Game inserts requests after AI iteration, rechecks placement, and stores stable owner IDs. Minions remain after caster death.
+
+### Reusable soldier statuses and hit effects
+
+- Hostile projectile requests carry HitEffect through runtime collision to shared damage/status resolution. Crab and Binding use this route without duplicating collision logic.
+- Crab rock hits leader: stop attached squad movement and attacks, including leader item use, for **two gameplay seconds**. Hits on an attached follower or waiting soldier disable that individual's attacks for **three gameplay seconds**; following movement continues.
+- Cancel active soldier preparations when stun/attack disable applies. Already released projectiles continue. Repeated valid hits refresh remaining duration to at least the full duration, rather than adding durations.
+- Halo shields, individual hit protection and attached room-entry invulnerability prevent both damage and status application. Protected soldiers still absorb hostile shots. Damage, casualties/detachment and leader-death handling retain normal priority.
+- Status timers belong to individual soldiers and survive detach/rescue. Menu pause freezes them; restart recreates soldiers. Labels above sprites: ST full stun, X attack disabled, B binding. No squad HP added to the HUD.
 
 ## Agreed enemy behavior and attack architecture
 
-- Enemy owns its AI, movement, movement and attack timers, and attack selection. Movement remains terrain-checked inside Enemy; Game does not execute returned movement destinations.
-- Game calls each living enemy's `Update()` every fixed update with elapsed time, `const Board&`, `const Snake&`, and `const std::vector<Soldier>&` for detached soldiers. An update is an opportunity to observe and decide, not a requirement to attack.
-- Observation and behavior selection initially belong in one AI function. Read actual squad positions/movement; helpers or prediction may be introduced for specific enemy designs. Leader item activation exists; a general dodge action does not.
-- Complex enemies may prepare, release, and recover from attacks across multiple updates. Their targeting and preparation rules belong to the enemy's behavior.
-- The update result describes an attack released during that update: whether an attack occurred, affected grid cells, and damage. A waiting or moving enemy can return no attack. A movement flag or destination is unnecessary for Game under the agreed no-contact-damage rule.
-- Attack cells describe the released attack in board coordinates. The current enemy locks its target cells when preparation begins; Game resolves those cells without asking the enemy to choose a target again at release.
-- The current simple enemy scans attached soldiers from head to tail, then detached soldiers in storage order, and targets the first living soldier inside a centered 3x3 square (`observation_radius = 1`), excluding its own cell. Diagonal cells are valid. An overlapping node is skipped so another neighboring node can still be selected; contact itself causes no damage.
-- The current attack deals 1 damage to the selected cell on entry to Attack. Timings are 0.5 seconds Prepare, 0.08 seconds Attack, and 1.0 second End (recovery). There is no additional cooldown timer.
-- Ready enemies observe and begin preparation immediately when a target is available; otherwise they move randomly with terrain checks. Enemies do not move or retarget during Prepare, Attack, or End.
-- Prepare displays the locked cells in yellow at 50% opacity; Attack displays the released cells in red at 50% opacity. Drawing reads the attack phase, not a separate flash countdown, and never repeatedly applies damage while the zone is visible.
+- Enemy owns movement, vision, target identity, attack phases and per-type defense. Game coordinates collision/damage, projectiles, summons and cleanup; no new manager or enemy subclass hierarchy is required.
+- Update receives read-only Board, Snake, waiting soldiers and current peer occupancy. Temporary barriers are represented in the enemy-only board. A decision tick can return no action.
+- EnemyAction describes released damage cells, damage, projectile requests, hit effects and summon cells. Movement is performed by Enemy, not returned as a Game command. Insert summons only after enemy iteration.
+- Melee warnings lock target cells; ranged warnings refresh the remembered target's aim. Hound rush keeps its warned direction/length. Drawing reads phases and never applies damage repeatedly.
+- All allied melee/projectile/direct-spell damage paths supply an attack origin so directional defense can distinguish front from side/rear. Shields consume hits before HP damage; Crab immunity and Hostile Ghost counter are evaluated in Enemy.
 
 ## Current update order
 
 - Read gameplay input (including leader item use) before fixed updates. Menus return before simulation.
-- During a fixed update: check leader death, advance world-spell/item timers, move squad, advance protection/animation, resolve terrain hazards, exits, and leader rescue/shard/item pickups.
+- During a fixed update: check leader death, advance world-spell/item timers, capture movement lock and advance soldier status timers, move unlocked squad, advance protection/animation, resolve terrain hazards, exits, and leader rescue/shard/item pickups.
 - Successful room transition returns before old-room combat processing.
-- Prepare an enemy-only collision board with temporary barriers; apply Grave Shade and update enemies, then collect attached/detached soldier actions. Hollow Night modifies damage at release using the attacking member's own HP.
-- Resolve enemy actions first, stopping immediately on leader death; advance existing projectiles through every crossed cell; apply newly released follower actions; update Grave Bloom attacks; clean up dead enemies; attempt recruitment.
+- Prepare an enemy-only collision board with temporary barriers; apply Grave Shade and update enemies, insert valid queued summons, then collect attached/detached soldier actions. Hollow Night modifies damage at release using the attacking member's own HP.
+- Resolve enemy actions first, stopping immediately on leader death; advance existing projectiles with swept world-space collision; apply newly released follower actions; update Grave Bloom attacks; clean up dead enemies; attempt recruitment.
 - Leader direct spells are triggered by input before this loop. Spell effects use their explicitly documented targeting/timing rather than inheriting follower wind-up phases.
 
 ## Attack collection and sequential damage resolution
@@ -155,7 +228,7 @@ This is the Rouge Snake squad route. It adds an encounter after the normal final
 1. Preserve the current Snake movement, terrain-hazard, and room-transition flow. A room transition returns before enemy processing, so attacks from the old room are not carried into the new room.
 2. Update all living enemies and collect their released attacks before applying enemy attack damage. Enemy decisions therefore do not observe cuts caused by earlier attacks in that same update.
 3. Resolve collected attacks sequentially in enemy vector order. This is the chosen initial behavior; simultaneous damage aggregation is deferred.
-4. For each attack cell, check attached occupancy first. If occupied, use `Snake::DamageNode(cell, damage)` and store any returned survivors; otherwise use `Game::DamageDetachedSoldier()`. Empty cells miss. Each cell selects one victim; the current enemy emits one cell. Future area-pattern producers must supply distinct cells.
+4. For each attack cell, check attached occupancy first. If occupied, use `Snake::DamageNode(cell, damage)` and store any returned survivors; otherwise use `Game::DamageDetachedSoldier()`. Empty cells miss. Each cell selects one victim; Hound lanes may include several distinct cells. Area-pattern producers must supply distinct cells.
 5. For overlapping Snake nodes, a cell targets the first matching node from head to tail. If that node is protected, ignore the hit rather than redirecting it to another overlapping node.
 6. Snake owns attached entry protection, per-node protection, HP reduction, and detachment. Game owns detached HP/protection handling and removes only the killed detached soldier. Detached soldiers have no squad room-entry immunity. No node references or indices survive a casualty operation.
 7. Later attacks resolve against the current attached and detached collections. A newly detached survivor can receive a later attack. Within one cell resolution, do not hit both the attached victim and a detached soldier, including one just detached by that hit. If no attached soldier occupies a cell, select the first living detached soldier there; protection blocks the hit without redirecting to another overlapping soldier.
@@ -223,9 +296,9 @@ These entries preserve earlier reviews and tests; they are not a claim that ever
 ## Soldier types and Archer implementation
 
 - `SoldierType` selects Basic, Veteran, or Archer defaults through `GetSoldierStats()`. `SoldierStats` contains configurable capabilities; HP, protection, recruitment history, phase, and timers belong to each individual soldier. Optional `character_id` carries story identity separately.
-- Basic and Veteran use melee attacks; Veteran can fight after detachment once recruited. Archer has detection range 6, Prepare 0.2 seconds, Attack 0.08 seconds, recovery 0.7 seconds, arrow speed 10 grid steps/second, and arrow range 8 steps. Archer cannot attack while detached.
-- Archers refresh live target positions within their six-cell detection square on each combat update, in enemy-vector order. Exclude dead, out-of-range, and own-cell enemies. Select the first eligible enemy, not the nearest and not a persistent detection-arrival queue. During preparation, update aim toward that first enemy's current position from the Archer's current position. If the first target leaves/dies, use the next; if none remain, cancel preparation into recovery. At release, arrows lock their normalized eight-way direction and do not home. There is no perpendicular-to-movement restriction.
-- `SoldierAction` carries melee cells or projectile requests. Game collects either, resolves enemy damage first, advances existing arrows, then applies soldier releases. New arrows begin moving next fixed update. Each crossed cell is checked; the first living enemy is hit, walls/empty terrain and blocked diagonal corners stop arrows, gaps can be crossed, and range expiry removes arrows.
+- Basic and Veteran use melee attacks; Veteran can fight after detachment once recruited. Archer has detection range 6, Prepare 0.2 seconds, Attack 0.08 seconds, recovery 0.7 seconds, arrow speed 10 tile widths/second (160 pixels/s), and Euclidean arrow range 8 tile widths (128 pixels). Archer cannot attack while detached.
+- Archers refresh live target positions within their six-cell detection square on each combat update, in enemy-vector order. Exclude dead, out-of-range, and own-cell enemies. Select the first eligible enemy, not the nearest and not a persistent detection-arrival queue. During preparation, update aim toward that first enemy's current position from the Archer's current position. If the first target leaves/dies, use the next; if none remain, cancel preparation into recovery. At release, arrows lock the normalized exact vector between Archer and target centers, allowing arbitrary angles; they do not home. There is no perpendicular-to-movement restriction.
+- `SoldierAction` carries melee cells or projectile requests. Game collects either, resolves enemy damage first, advances existing arrows, then applies soldier releases. New arrows begin moving next fixed update. The entire traveled segment is swept with a small circular hitbox; the earliest enemy or terrain collision resolves, gaps can be crossed, and distance expiry removes arrows.
 - Projectiles clear on successful room transition or restart; failed transitions retain them. They draw independently of soldier HP tint and protection blinking.
 - Development keys K/L/O directly add Basic/Veteran/Archer followers and obey squad capacity. They are testing shortcuts, not the normal recruitment mechanic. Fresh growth creates the requested type and does not copy a previous soldier's story identity or abilities.
 
@@ -244,6 +317,17 @@ These entries preserve earlier reviews and tests; they are not a claim that ever
 - Centralize chance calculation as clamped `base_chance * terrain_multiplier * skill_multiplier`. Ground initially supplies multiplier 1. Terrain-specific bonuses and timed/cast leader skills are future work; the multiplier input is an extension point and cannot bypass population limits.
 - True-ending NPC spawning remains a separate future story mechanic. Its required roster and squad-capacity policy must be reconciled when that encounter is implemented.
 - Verification: all source/test files passed C++14 syntax checks. A temporary executable using production code passed 71 regression scenarios, including 18 recruitment/capacity scenarios plus the previous soldier/projectile cases with recruitment history made explicit. Checks include passive new Veterans, enemy damage/death, no expiry, full-squad contact, subsequent rescue preserving HP/protection, detached Veteran combat, timer/chance/population limits, safe placement, type selection, bonus clamping, pause/transition/restart timing, and zero-capacity initialization. Visual playtesting and balance tuning remain pending.
+
+## Continuous projectile movement (implemented 2026-11-17)
+
+- Characters, maps, pickups, melee and spell targeting areas remain grid-based. Arrows, Fireball and Ice Spike now move in continuous world pixels with Vector2 positions and normalized direction. No general free-character movement was introduced.
+- ProjectileSpawn still accepts a grid-origin cell and tuning in tile-width units for convenience. Release converts origin to its cell center and speed/range to pixels. Runtime range is actual Euclidean distance traveled, not cell count. Runtime speed is pixels/second.
+- Archer speed: 160 pixels/s; Fireball and Ice Spike: 320 pixels/s, twice current squad speed. All three have 128-pixel range (8 tile widths). Diagonal/arbitrary-angle shots have identical speed/range to horizontal shots.
+- Archer aims at the selected enemy's exact center from its current position when released. Fireball/Ice Spike fire in the leader's current cardinal movement direction. All trajectories stay fixed after release; no homing.
+- Collision shape is a small circle (2-pixel default radius) against cell-sized enemy and terrain rectangles. SweepCircleRect uses side strips and rounded-corner intersections to find earliest contact over the whole segment. This avoids tunneling and false positive square-expanded corner hits. A projectile may hit an enemy already overlapping its launch point.
+- Walls, empty/outside terrain, Water Wall and Earth Pillar block projectiles. Gaps are passable; allied shots do not target soldiers. Hostile Archer arrows instead test attached/waiting soldiers and do not hit enemies. Terrain wins exact-time collision ties; equal enemy contact times keep enemy-vector order. One accepted hit removes the projectile; Ice Spike applies its slow to the actual struck enemy.
+- Runtime drawings use the floating-point positions. Archer aim indicators show the exact direction. Damage, cooldowns, pause behavior, ownership after release, and successful-transition/restart cleanup stay as before.
+- continuous_projectile_test.cpp covers circular corner/overlap geometry, arbitrary-angle Archer hits, fixed trajectories, equal diagonal speed/range, high-speed nearest hit, wall/gap/barrier collision and invalid zero aim. Updated Fireball tests use pixel centers. Six gameplay regression executables, two item test executables, and Release/Debug builds passed. Visual playtesting remains pending.
 
 ## Leader inventory and cipher rules (implemented foundation)
 
@@ -304,7 +388,7 @@ CypherRush weapons Dash Dagger (D), Counter Shield (C), Bouncing Bow (B), Stone 
 
 ## Paused expedition menu and voluntary detachment
 
-- Tab or Esc during gameplay opens PAUSE_MENU. Movement, recruitment, combat phases, protection, projectiles, enemy slows, spell lifetimes and item cooldowns pause. The game remains drawn behind the overlay.
+- Tab or Esc during gameplay opens PAUSE_MENU. Movement, recruitment, combat phases, protection, projectiles, enemy slows, patrol/look/escape timers, soldier statuses, spell lifetimes and item cooldowns pause. The game remains drawn behind the overlay.
 - Q/W switches tabs left/right, wrapping through Squad, Items, Enemies and Boss Travel.
 - Squad tab currently uses a vertical selectable list. Leader is selectable for healing/info but never detachable. Up/Down selects members; Enter opens actions; Up/Down chooses Detach/Heal; Enter heals or requests detach confirmation, then Enter confirms. Esc cancels confirmation, backs out of actions, then resumes. Tab resumes directly.
 - Eight member rows, including leader, are visible at once; the list scrolls to keep the selected member visible. The 20-follower test cap was user-tested beyond window capacity. A horizontal soldier-chain presentation was discussed but is not implemented; keep the current list unless the user approves a redesign.
@@ -328,6 +412,8 @@ CypherRush weapons Dash Dagger (D), Counter Shield (C), Bouncing Bow (B), Stone 
 | Squad | Enter, Up / Down, Enter | Open/select/execute action; detach requires confirmation |
 | Items | Enter | Equip inspected item |
 | Paused menu | Esc / Tab | Back or resume / resume directly |
+| Development | H | Spawn Skeleton Archer on safe ground |
+| Development | N | Spawn Bone Hound on safe ground |
 | Development | I | Damage attached member index 2 |
 | Development | J | Cycle fourteen filler pickups |
 | Development | U | Cycle Dawn Veil, Grave Shade, Hollow Night pickups |
@@ -362,7 +448,7 @@ Halo charges are stored per soldier. A valid attack consumes a charge instead of
 
 Auras are passive while carried, regardless of selected item. Identical effects do not stack; copies occupy separate slots and contribute separate cipher letters. Auras have no lifetime or remnants. Replacing/dropping an aura destroys it permanently and removes its effect/cipher credit; another carried copy keeps the effect active. Fresh ground aura pickups remain collectible. Normal spell/filler drops can be recollected.
 
-Grave Shade cannot shrink the current basic enemy's radius of 1 further. Grave Bloom's independent attacks deal a fixed 1 damage and have no HP-based Hollow Night bonus. Dropping an aura does not retroactively change damage already stored in a released projectile. Temporary barriers block friendly projectiles too; hostile projectiles do not exist yet.
+Grave Shade cannot shrink the current basic enemy's radius of 1 further. Grave Bloom's independent attacks deal a fixed 1 damage and have no HP-based Hollow Night bonus. Dropping an aura does not retroactively change damage already stored in a released projectile. Temporary barriers block friendly projectiles too; the same barriers also block hostile Archer arrows.
 
 Development testing: U cycles Dawn Veil, Grave Shade, Hollow Night pickups; P cycles the spell table in order; J cycles fillers. Initial tuning is in src/item.cpp and src/spell.cpp. Release/Debug builds and six standalone item/gameplay test executables passed. Visual verification and balance testing of this expanded batch remain pending.
 
@@ -388,20 +474,19 @@ Development testing: U cycles Dawn Veil, Grave Shade, Hollow Night pickups; P cy
 
 ### Verification recorded so far
 
-- User confirmed the top HUD looks correct, inventory selection/pickup/swaps work, expanded squad scrolling works, and Fireball works after increasing its speed to 20 cells/second.
-- Recent macOS Release and Debug builds passed. Six persistent standalone C++ tests are available in tests/: filler_items_test.cpp, aura_items_test.cpp, aura_gameplay_test.cpp, fireball_gameplay_test.cpp, spell_catalog_gameplay_test.cpp, and enemy_spell_effects_test.cpp. They compile against real item/game code and are excluded from the game's main build.
-- Their most recent pass covered filler catalog/passivity, duplicate cipher matching, Dawn Veil/nonstacking/removal, Fireball movement/collision/cooldowns, Halo shield ownership/consumption, Lightning nearest-first jumps, temporary barriers, Bloom attacks, pause/transition/restart behavior, enemy slow timing, and Grave Shade detection limits.
-- Historical temporary tests (including the earlier recorded 71 recruitment/combat scenarios) are separate evidence. They were not all rerun as a single current suite, may no longer exist in /tmp, and do not substitute for visual playtests.
-- New expanded spell/aura effects still need user visual verification, feedback, and balance tuning. No fresh builds/tests were run merely for this documentation reconciliation.
+- User confirmed top HUD, inventory selection/pickup/swaps, expanded squad scrolling, Fireball speed, and continuous projectiles in earlier playtests. The regular enemy batch still needs visual gameplay/balance review; color identification was supplied for testing.
+- The regular-enemy implementation milestone passed macOS Release/Debug builds and thirteen standalone C++ executables: filler_items_test, aura_items_test, aura_gameplay_test, fireball_gameplay_test, spell_catalog_gameplay_test, enemy_spell_effects_test, continuous_projectile_test, grave_zombie_test, skeleton_archer_test, archer_roaming_test, bone_hound_test, hound_target_memory_test, regular_enemies_test.
+- New checks cover cone angles/range/walls/corners, memory, patrol bounds/rotation/return, directional defense, Crab exposure/status collision, Ghost escape/kill, Necromancer cast interruption/summon limits/owner death, marker loading, protection, pause and leader item lock. Older tests were adapted to intentional vision/acquisition changes.
+- Six remote-play server tests and native helper build passed at that milestone. Native Windows gameplay and remote end-to-end capture are separate verification tasks. Historical temporary tests are not a current unified suite.
+- This documentation synchronization did not rerun builds or change gameplay. Detailed animation and balance remain deferred.
 
 ### Future content, not implemented
 
-- Grave Zombie is implemented as the named baseline above. Other CypherRush enemy types remain concepts: Bone Hound, Skeleton Archer, Skull Crab, Shield Skeleton, Tombstone Skeleton, Timid Ghost, Hostile Ghost, Necromancer. Guardian concepts: Old Gravekeeper Skeleton and Ancient Cult of Undead. The source currently has one named Grave Zombie type, not the full roster.
-- Test Gravekeeper/simple final boss, victory/results screen, discovered-door registry, actual Boss Travel, Guardian/final seal checks, clues, enemy encyclopedia, named story NPC encounters, and true-ending unlocks are unimplemented.
-- Merchants, keys/money, reward choices/weighted item generation, full weapon redesign, save/meta progression and web distribution remain future work. Cipher matching/HUD already exist, but the full item-to-seal-to-victory run does not.
-- Recommended progression target after current combat testing: two distinct enemy types, controlled item acquisition, a small fixed-cipher run, a sealed door, simple boss, then victory. This is a suggested milestone sequence, not an implemented or fully approved content schedule.
-
-Next: visually check Grave Zombie and design Skeleton Archer. Spell/aura playtesting and balance tuning, plus regular item reward spawning design, remain open.
+- All nine regular Crypt enemy types are implemented as prototypes. Old Gravekeeper Skeleton and Ancient Cult of Undead remain deferred Guardian/boss concepts.
+- Rewards, clue/key/money drops, encounter encyclopedia, discovered-door registry, actual Boss Travel, Guardian/final seal checks, Test Gravekeeper/simple final boss, victory/results, story NPC encounters and true-ending unlocks remain unimplemented.
+- Merchants, weighted item generation, full weapon redesign, save/meta progression and web distribution remain future work. Cipher matching/HUD exist, but a complete item-to-seal-to-victory run does not.
+- Recommended next gameplay milestone: complete the existing Enemies menu tab with a scrolling encountered-enemy list, color swatches, attack/status descriptions and weaknesses. Proposed discovery is per run and persists across rooms; registration criteria and presentation still need agreement before source implementation.
+- After that, design controlled rewards/item acquisition and a small fixed-cipher run before boss content. These are proposed steps, not an approved implementation schedule.
 
 ## Deferred fixes and future improvements
 
@@ -409,5 +494,5 @@ Next: visually check Grave Zombie and design Skeleton Archer. Spell/aura playtes
 - Growth protection reset is now implemented in source; manual verification of growing from a protected tail remains to be recorded.
 - Enemy own-cell exclusion applies to both attached and detached targets. Initial overlap priority is deterministic; broader targeting policies may be revisited later.
 - Detached storage is cleared on restart and after a successful room load in `Transition()`. Manual verification of successful and failed transitions with detached soldiers remains to be recorded.
-- Cleanup: remove unused enemy `ghost_phase` and obsolete contact hooks if no longer needed. Enemy's parameterized `Update()` is not an override of `GameObject::Update()`; revisit the base interface if polymorphic updates become necessary.
+- Unused enemy ghost_phase was removed. Contact hooks remain no-ops. Enemy explicitly exposes the base Update overload; its parameterized AI Update is a separate interface. Revisit the base interface only if polymorphic updates become necessary.
 - Future features: simultaneous damage aggregation, prediction helpers, more complex attack states, additional projectile behaviors, and larger attack patterns. No new managers or external dependencies are planned.

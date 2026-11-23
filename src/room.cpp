@@ -25,10 +25,26 @@ bool Room::Load(const RoomTemplate& _template, Board& _board) {
                     if (GetDoorSide(cell.position) == DoorSide::INVALID) return false;
                 } 
             } else {
-                object_markers.push_back({cell.name, cell.position});
+                object_markers.push_back({cell.name, cell.position, cell.required_letters, cell.destination, cell.label});
             }
 
         }
+    }
+    // A boss marker can replace a wall/ground tile or overlay ground in an object layer.
+    std::vector<GridPosition> boss_cells;
+    for (const auto& marker : object_markers) {
+        if (marker.name != "guardian_door" && marker.name != "final_boss_door") continue;
+        if (std::find(boss_cells.begin(), boss_cells.end(), marker.position) != boss_cells.end()) {
+            TraceLog(LOG_ERROR, "Duplicate boss door at the same cell");
+            return false;
+        }
+        boss_cells.push_back(marker.position);
+        const auto terrain = _board.GetCellType(marker.position);
+        if (terrain == ENTRANCE || terrain == DOOR || terrain == GAP) {
+            TraceLog(LOG_ERROR, "Boss door cannot overlap entrance, normal exit or gap");
+            return false;
+        }
+        _board.SetCell(marker.position, GROUND);
     }
     return true;
 }

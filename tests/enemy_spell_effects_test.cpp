@@ -23,7 +23,7 @@ int main() {
     slow.phase_elapsed = 0;
     slow.Update(board, squad, waiting, .1f);
     assert(slow.phase_elapsed == .1f); // Slow never changes attack preparation time.
-    Enemy watcher({10, 10});
+    Enemy watcher({10, 10}, EnemyType::SkeletonArcher);
     watcher.observation_radius = 3;
     watcher.SetDetectionReduction(1);
     squad.body[0].position = {13, 10};

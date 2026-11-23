@@ -33,6 +33,8 @@
 - Avoid unnecessary external dependencies.
 
 ## Gameplay rules
+
+- Enemies wander by default when not actively attacking or pursuing. Only make an enemy stationary when the user explicitly specifies it. Preserve explicitly agreed roaming bounds (Skeleton Archer: three cells from spawn).
 - The snake moves continuously on a grid.
 - The snake may overlap its own body.
 - Enemies do not damage the snake merely by touching it.

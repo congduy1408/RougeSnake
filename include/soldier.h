@@ -1,6 +1,7 @@
 #pragma once
 #include "common.h"
 #include "projectile.h"
+#include <cstdint>
 
 class Enemy;
 
@@ -27,10 +28,12 @@ struct SoldierAction {
     std::vector<GridPosition> attack_zone;
     int damage = 0;
     std::vector<ProjectileSpawn> projectiles;
+    GridPosition origin;
 };
 
 struct Soldier {
     static constexpr float initial_ghost_time = 1.0f;
+    std::uint64_t runtime_id = 0; // Copies preserve identity through detach/rescue; new soldiers get fresh IDs.
     SoldierType type;
     SoldierStats stats;
     std::string character_id; // Optional story identity, independent of combat type.
@@ -40,12 +43,16 @@ struct Soldier {
     bool is_turn=false;
     int hp;
     bool shield_charge = false;
+    float stun_remaining = 0;
+    float attack_disabled_remaining = 0;
+    float binding_remaining = 0;
     float ghost_time = 0; 
     bool has_joined_squad = false;
 
     AttackPhase attack_phase = AttackPhase::Ready;
     float phase_elapsed = 0.0f;
-    GridPosition attack_direction; // Eight-way aim. Arrows lock this direction at release.
+    GridPosition attack_direction; // Eight-way melee aim; projectiles use ranged_aim below.
+    Vector2 ranged_aim = {}; // Exact target-center offset for continuously moving arrows.
     std::vector<GridPosition> detected_targets; // Ranged targets refreshed in enemy-list order.
     GridPosition strike_cell;
 

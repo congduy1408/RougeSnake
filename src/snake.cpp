@@ -74,19 +74,25 @@ void Snake::EnterRoom(Room& room) {
         queued_direction = dir_up;
         spawn_pos.y -= 1;
     }
-    has_queued_direction = false;
-    movement_elapsed = 0.0f;
-    animation_elapsed = 0.0f;
+    EnterAt(spawn_pos, snake_move);
+}
 
+void Snake::FaceDirection(direction facing) {
+    snake_move = queued_direction = facing;
+    has_queued_direction = false;
+    movement_elapsed = 0;
+}
+
+void Snake::EnterAt(GridPosition spawn_pos, direction facing) {
+    FaceDirection(facing);
+    animation_elapsed = 0;
     frame_counter = 0;
     flip_frame = 1;
-
     unfold_steps = 0;
-    
     for (auto& node : body) {
         node.CancelAttack();
         node.position = spawn_pos;
-        node.cur_dir = snake_move;
+        node.cur_dir = node.pre_dir = facing;
         node.is_turn = false;
     }
 }
@@ -417,7 +423,7 @@ bool Snake::IsUnfolding() {
 }
 
 
-bool Snake::IsInvicible() {
+bool Snake::IsInvicible() const {
     return unfold_steps < 2;
 }
 

@@ -28,15 +28,70 @@ struct WorldSpell {
     float attack_elapsed = 0;
 };
 
+struct BossDoor {
+    std::uint64_t room_id;
+    GridPosition position;
+    bool final_door;
+    std::string label;
+    std::string required_letters;
+    std::string destination;
+};
+
+// Only rooms with discovered boss doors are retained, not the whole exploration graph.
+struct SavedDoorRoom {
+    std::uint64_t room_id;
+    RoomTemplate room_template;
+    Room room;
+    Board board{cellcount_width, cellcount_height};
+    std::vector<Enemy> enemies;
+    bool healing_shard_active;
+    GridPosition healing_shard_position;
+    float recruit_spawn_elapsed;
+    bool boss_room;
+};
+
 class game {
     private:
         const RoomCatalog& room_catalog;
+        int exploration_rooms_visited = 1;
+        int last_guardian_room = -1;
+        std::vector<std::string> discovered_guardian_encounters;
+        bool final_door_discovered = false;
+        std::uint64_t current_room_id = 1;
+        std::uint64_t next_room_id = 2;
+        std::vector<BossDoor> boss_doors;
+        std::vector<SavedDoorRoom> saved_door_rooms;
+        std::size_t menu_boss_door = 0;
+        std::size_t active_boss_door = 0;
+        bool boss_door_popup = false;
+        bool suppress_boss_contact = false;
+        GridPosition last_boss_contact;
+        bool in_boss_room = false;
+        int boss_popup_choice = 1;
+        std::string boss_feedback;
+        void DiscoverBossDoors();
+        void SaveDoorRoom();
+        std::string BossRequiredLetters(const BossDoor& door) const;
+        std::string MissingBossLetters(const BossDoor& door) const;
+        bool BossDoorReady(const BossDoor& door) const;
+        bool OpenBossDoorAtHead();
+        void CloseBossDoorPopup();
+        bool EnterBossDoor(std::size_t index);
+        bool TravelToBossDoor(std::size_t index);
+        void ReadBossDoorPopupInput();
+        void DrawBossDoors() const;
+        void DrawBossDoorPopup() const;
+        void DrawBossTravelMenu() const;
         DoorSide GetOppositeSide(DoorSide side);
         void ProcessEnemyAttack(const EnemyAction& action);
+        void UpdateSoldierStatuses(float dt);
+        bool MovementLocked() const;
         void ProcessSoldierAttack(const SoldierAction& action);
+        void SpawnProjectiles(const std::vector<ProjectileSpawn>& spawns);
+        bool SpawnTestEnemy(EnemyType type = EnemyType::SkeletonArcher);
         void UpdateProjectiles(float delta_time);
         bool BlocksProjectile(GridPosition cell) const;
-        bool DamageEnemyAt(GridPosition cell, int damage, float slow_duration = 0);
+        bool DamageEnemyAt(GridPosition cell, int damage, float slow_duration = 0, GridPosition origin = {});
         void DrawSoldierAttacks() const;
         void DrawSquadHud() const;
         void DamageDetachedSoldier(GridPosition position, int damage);
@@ -61,6 +116,10 @@ class game {
         bool HealSoldier(std::size_t index);
         void ReadPauseMenuInput();
         void DrawPauseMenu() const;
+        void DrawEnemyMenu() const;
+        void RecordEnemyEncounter(EnemyType type);
+        std::vector<EnemyType> encountered_enemies;
+        std::size_t menu_enemy = 0;
         void CollectCombatItem();
         void UpdateGroundItemCooldowns(float delta_time);
         void SpawnTestItem(ItemCategory category = ItemCategory::Filler);
@@ -68,6 +127,7 @@ class game {
         float item_feedback_time = 0.0f;
         std::string item_feedback;
         std::size_t menu_item = 0;
+        int test_enemy_sequence = 0;
         int test_item_sequence = 0;
         int test_spell_sequence = 0;
         int test_aura_sequence = 0;

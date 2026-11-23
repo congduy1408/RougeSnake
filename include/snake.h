@@ -19,6 +19,8 @@ class Snake {
 
         void Reset(Room& room);
         void EnterRoom(Room& room);
+        void EnterAt(GridPosition position, direction facing);
+        void FaceDirection(direction facing);
         void Draw(const GameTextures& textures);
         std::vector<Soldier> DetachSoldier(int dead_index);
         bool DetachFollower(std::size_t index, Soldier& detached);
@@ -36,6 +38,7 @@ class Snake {
         GridPosition GetHeadPosition() const;
         std::vector<Soldier> DamageNode(GridPosition position, int damage);
         bool IsDead() const;
+        bool IsInvicible() const;
         void ReduceGhostTime(float delta_time);
     private:
         int fps = 60;
@@ -59,5 +62,4 @@ class Snake {
         void MoveSnake();
         
         bool IsUnfolding();
-        bool IsInvicible();
 };

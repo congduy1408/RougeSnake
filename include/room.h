@@ -7,6 +7,9 @@
 struct ObjectMarker {
     std::string name;
     GridPosition position;
+    std::string required_letters;
+    std::string destination;
+    std::string label;
 };
 
 class Room {

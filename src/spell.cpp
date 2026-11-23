@@ -55,6 +55,9 @@ bool game::CastSpell(ItemEffect effect) {
     };
     const auto safe = [&](GridPosition cell) {
         return board.GetCellType(cell) == GROUND && !SpellBlocksEnemy(cell) && !squad_at(cell) &&
+            std::none_of(boss_doors.begin(), boss_doors.end(), [&](const BossDoor& door) {
+                return door.room_id == current_room_id && door.position == cell;
+            }) &&
             !(healing_shard_active && cell == healing_shard_position) &&
             std::none_of(ground_items.begin(), ground_items.end(), [cell](const GroundItem& item) { return item.position == cell; });
     };
@@ -68,7 +71,7 @@ bool game::CastSpell(ItemEffect effect) {
         }
         case ItemEffect::IceSpike: {
             SoldierAction action;
-            action.projectiles.push_back({head, aim, 20, 8, LeaderSpellDamage(), ProjectileVisual::IceSpike, 2});
+            action.projectiles.push_back({head, {static_cast<float>(aim.x), static_cast<float>(aim.y)}, 20, 8, LeaderSpellDamage(), ProjectileVisual::IceSpike, 2});
             ProcessSoldierAttack(action);
             return true;
         }
@@ -80,7 +83,7 @@ bool game::CastSpell(ItemEffect effect) {
             while (target && hit.size() < 3) {
                 const auto cell = target->GetPosition();
                 path.push_back(cell);
-                target->TakeDamage(LeaderSpellDamage());
+                target->TakeDamage(LeaderSpellDamage(), path[path.size()-2]);
                 hit.push_back(target);
                 target = Nearest(enemies, cell, 3, hit);
             }
@@ -102,7 +105,7 @@ bool game::CastSpell(ItemEffect effect) {
             Enemy* target = Nearest(enemies, head, 6);
             if (!target || !safe(target->GetPosition())) return false;
             const auto cell = target->GetPosition();
-            target->TakeDamage(LeaderSpellDamage());
+            target->TakeDamage(LeaderSpellDamage(), head);
             world_spells.push_back({effect, {cell}, 3});
             return true;
         }
@@ -144,7 +147,7 @@ void game::UpdateBloomAttacks(float delta_time) {
         spell.attack_elapsed += delta_time;
         if (spell.attack_elapsed < 1) continue;
         spell.attack_elapsed = 0;
-        if (Enemy* target = Nearest(enemies, spell.cells.front(), 4)) target->TakeDamage(1);
+        if (Enemy* target = Nearest(enemies, spell.cells.front(), 4)) target->TakeDamage(1, spell.cells.front());
     }
 }
 
