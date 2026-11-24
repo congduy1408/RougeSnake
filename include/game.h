@@ -97,6 +97,7 @@ class game {
         void DamageDetachedSoldier(GridPosition position, int damage);
         void ReduceDetachedGhostTime(float delta_time);
         void DrawDetachedSoldiers(const GameTextures& textures) const;
+        double soldier_animation_elapsed = 0.0;
         void HandleSoldierRescue();
         void UpdateRecruitSpawning(float delta_time);
         bool FindRecruitSpawnCell(GridPosition& cell) const;

@@ -126,14 +126,14 @@ void Snake::DrawSnakePart(const Texture2D& texture,Rectangle draw_sprite, Rectan
     );
 }
 
-void Snake::Draw(const GameTextures& textures) {
+void Snake::Draw(const GameTextures& textures, double soldier_animation_elapsed, bool moving) {
 
 
 
     for (int i=body.size()-1; i >= 0; i--) {
         const auto& node = body[i];
 
-        if (node.ghost_time > 0.0f) {
+        if (node.ghost_time > 0.0f && !node.IsPlayingHitAnimation()) {
             constexpr float blink_interval = 0.05f;
             float elapsed =
                 Soldier::initial_ghost_time - node.ghost_time;
@@ -146,51 +146,19 @@ void Snake::Draw(const GameTextures& textures) {
         }
 
         const Color tint = node.hp >= 3 ? WHITE : (node.hp == 2 ? BLUE : RED);
+        if (i > 0) {
+            textures.DrawSoldier(node, tint, soldier_animation_elapsed, moving);
+            continue;
+        }
 
-        // adding cell/2 due to define origin (cell/2, cell/2), function will re calculate the dest by decrease it position by cell/2, so we adding the cell/2 to offset that
-        Rectangle draw_pos = 
-        {   
-            static_cast<float> (body[i].position.x * cellsize + cellsize/2.0f), 
-            static_cast<float> (body[i].position.y * cellsize + cellsize/2.0f),
-            static_cast<float> (cellsize),
-            static_cast<float> (cellsize)
+        const Rectangle destination = {
+            (node.position.x + 0.5f) * cellsize, (node.position.y + 0.5f) * cellsize,
+            float(cellsize), float(cellsize)
         };
-        if (i==0) {
-            Rectangle head_sprite = textures.GetSpriteRect(SpriteID::SNAKE_HEAD);
-            head_sprite.height *= flip_frame;
-            DrawSnakePart(textures.GetTexture(), head_sprite, draw_pos, body[i].cur_dir, tint);
-        }
-        // draw tail
-        else if (i==body.size()-1) {
-            Rectangle tail_sprite = textures.GetSpriteRect(SpriteID::SNAKE_TAIL);
-            tail_sprite.height *= flip_frame;
-            DrawSnakePart(textures.GetTexture(),tail_sprite, draw_pos, body[i].cur_dir, tint);
-        }
-        else if (body[i].is_turn) {
-            Rectangle turn_sprite = textures.GetSpriteRect(SpriteID::SNAKE_TURN);
-            if ((body[i].pre_dir == dir_right && body[i].cur_dir == dir_down) ||
-                (body[i].pre_dir == dir_up && body[i].cur_dir == dir_left)) {
-                    DrawSnakePart(textures.GetTexture(),turn_sprite, draw_pos, dir_right, tint);
-            } else if ((body[i].pre_dir == dir_right && body[i].cur_dir == dir_up) ||
-                (body[i].pre_dir == dir_down && body[i].cur_dir == dir_left)) {
-                    DrawSnakePart(textures.GetTexture(),turn_sprite, draw_pos, dir_down, tint);
-            } else if ((body[i].pre_dir == dir_down && body[i].cur_dir == dir_right) ||
-                (body[i].pre_dir == dir_left && body[i].cur_dir == dir_up)) {
-                    DrawSnakePart(textures.GetTexture(),turn_sprite, draw_pos, dir_left, tint);
-            } else if ((body[i].pre_dir == dir_left && body[i].cur_dir == dir_down) ||
-                (body[i].pre_dir == dir_up && body[i].cur_dir == dir_right)) {
-                    DrawSnakePart(textures.GetTexture(),turn_sprite, draw_pos, dir_up, tint);
-                }
-        }
-        // draw body
-        else {
-            Rectangle body_sprite = textures.GetSpriteRect(SpriteID::SNAKE_BODY);
-            body_sprite.height *= flip_frame;
-            DrawSnakePart(textures.GetTexture(),body_sprite, draw_pos, body[i].cur_dir, tint);
-        }
-        // draw turn body  
-        // std::cout << "body turn[" << i<< "] " << body[i].is_turn << std::endl;
-    }   
+        Rectangle head_sprite = textures.GetSpriteRect(SpriteID::SNAKE_HEAD);
+        head_sprite.height *= flip_frame;
+        DrawSnakePart(textures.GetTexture(), head_sprite, destination, node.cur_dir, tint);
+    }
 }
 
 std::vector<Soldier> Snake::DetachSoldier(int dead_index) {
@@ -396,10 +364,12 @@ std::vector<Soldier> Snake::DamageNode(GridPosition position, int damage) {
             if (body[i].ghost_time > 0) break;
             if (body[i].shield_charge) {
                 body[i].shield_charge = false;
+                body[i].lost_hp_on_last_hit = false;
                 body[i].ghost_time = Soldier::initial_ghost_time;
                 break;
             }
             body[i].hp -= damage;
+            body[i].lost_hp_on_last_hit = true;
             body[i].ghost_time = Soldier::initial_ghost_time;
             double current_time = GetTime();
             TraceLog(LOG_ERROR,"damage snake node %d, remain %d, time: %f", static_cast<int>(i), body[i].hp, current_time

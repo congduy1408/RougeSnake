@@ -8,6 +8,7 @@
 int main() 
 {
     InitWindow(screenWidth, screenHeight, "Rouge Snake");
+    ToggleBorderlessWindowed();
     SetTargetFPS(60);
     SetExitKey(KEY_NULL); // Esc belongs to the pause menu during gameplay.
 
@@ -23,6 +24,7 @@ int main()
         }
         RoomCatalog catalog;
         if (!catalog.LoadAll("map/map_manifest.json")) {
+            textures.UnLoadAll();
             CloseWindow();
             return 1;
         }
@@ -32,9 +34,33 @@ int main()
             CloseWindow();
             return 1;
         }
+        RenderTexture2D display = LoadRenderTexture(screenWidth, screenHeight);
+        if (!IsRenderTextureValid(display)) {
+            TraceLog(LOG_ERROR, "Could not create the game display render target");
+            UnloadRenderTexture(display);
+            textures.UnLoadAll();
+            CloseWindow();
+            return 1;
+        }
+        SetTextureFilter(display.texture, TEXTURE_FILTER_POINT);
+        const Rectangle source = {0, 0, float(screenWidth), -float(screenHeight)};
         TestApp test;
         while (!WindowShouldClose())
         {
+            const int window_width = GetScreenWidth();
+            const int window_height = GetScreenHeight();
+            const float display_scale = std::min(float(window_width) / screenWidth,
+                                                 float(window_height) / screenHeight);
+            const float display_width = screenWidth * display_scale;
+            const float display_height = screenHeight * display_scale;
+            const int offset_x = int((window_width - display_width) / 2.0f);
+            const int offset_y = int((window_height - display_height) / 2.0f);
+            const Rectangle destination = {float(offset_x), float(offset_y), display_width, display_height};
+            SetMouseOffset(-offset_x, -offset_y);
+            if (display_scale > 0.0f) {
+                SetMouseScale(1.0f / display_scale, 1.0f / display_scale);
+            }
+
             double frame_time = GetFrameTime();
             frame_time = std::min(frame_time, 0.25);
             accumulated_time += frame_time;
@@ -51,12 +77,17 @@ int main()
                 accumulated_time -= fixed_time_step;
             }
 
-            // Drawing
-            BeginDrawing();
+            BeginTextureMode(display);
             ClearBackground(BLACK);
             game.Draw(textures);
+            EndTextureMode();
+
+            BeginDrawing();
+            ClearBackground(BLACK);
+            DrawTexturePro(display.texture, source, destination, {}, 0.0f, WHITE);
             EndDrawing();
         }
+        UnloadRenderTexture(display);
         textures.UnLoadAll();
     }
     CloseWindow();

@@ -230,6 +230,7 @@ bool game::InitGameObject() {
     }
     TraceLog(LOG_INFO, "Resetting snake...");
     spawn_snake.Reset(room);
+    soldier_animation_elapsed = 0.0;
     TraceLog(LOG_INFO, "Initialization completed");
 
     InitRoomObject();
@@ -416,7 +417,7 @@ void game::Draw(const GameTextures& textures) {
             }
             DrawSpellEffects();
             DrawDetachedSoldiers(textures);
-            spawn_snake.Draw(textures);
+            spawn_snake.Draw(textures, soldier_animation_elapsed, !MovementLocked());
             for (const auto& enemy : enemies) {
                 enemy->Draw();
             }
@@ -651,37 +652,13 @@ void game::ReadPauseMenuInput() {
 }
 
 void game::DrawDetachedSoldiers(const GameTextures& textures) const {
-    Rectangle sprite = textures.GetSpriteRect(SpriteID::SNAKE_BODY);
-
     for (const auto& soldier : detached_soldiers) {
-        if (soldier.ghost_time > 0.0f) {
+        if (soldier.ghost_time > 0.0f && !soldier.IsPlayingHitAnimation()) {
             float elapsed = Soldier::initial_ghost_time - soldier.ghost_time;
             if (static_cast<int>(elapsed / 0.05f) % 2 != 0) continue;
         }
-        Rectangle destination = {
-            soldier.position.x * cellsize + cellsize / 2.0f,
-            soldier.position.y * cellsize + cellsize / 2.0f,
-            static_cast<float>(cellsize),
-            static_cast<float>(cellsize)
-        };
-
-        float rotation = 0.0f;
-        switch (soldier.cur_dir) {
-            case dir_right: rotation = 0.0f; break;
-            case dir_down:  rotation = 90.0f; break;
-            case dir_left:  rotation = 180.0f; break;
-            case dir_up:    rotation = -90.0f; break;
-        }
-
         const Color tint = soldier.hp >= 3 ? WHITE : (soldier.hp == 2 ? BLUE : RED);
-        DrawTexturePro(
-            textures.GetTexture(),
-            sprite,
-            destination,
-            {cellsize / 2.0f, cellsize / 2.0f},
-            rotation,
-            tint
-        );
+        textures.DrawSoldier(soldier, tint, soldier_animation_elapsed, false);
     }
 }
 
@@ -761,6 +738,7 @@ void game::FixUpdate(float interval) {
     spawn_snake.ReduceGhostTime(interval);
     ReduceDetachedGhostTime(interval);
     spawn_snake.FixedUpdateAnimation(interval);
+    soldier_animation_elapsed += interval;
     // check snake collision with wall
     if (snake_moved)
     {
@@ -1036,6 +1014,7 @@ void game::DamageDetachedSoldier(GridPosition position, int damage) {
         if (it->ghost_time > 0.0f) return;
         if (it->shield_charge) {
             it->shield_charge = false;
+            it->lost_hp_on_last_hit = false;
             it->ghost_time = Soldier::initial_ghost_time;
             return;
         }
@@ -1044,6 +1023,7 @@ void game::DamageDetachedSoldier(GridPosition position, int damage) {
         if (it->hp <= 0) {
             detached_soldiers.erase(it);
         } else {
+            it->lost_hp_on_last_hit = true;
             it->ghost_time = Soldier::initial_ghost_time;
         }
         return; // One victim per cell, including when that victim dies.

@@ -33,6 +33,7 @@ struct SoldierAction {
 
 struct Soldier {
     static constexpr float initial_ghost_time = 1.0f;
+    static constexpr float hit_animation_duration = 0.2f;
     std::uint64_t runtime_id = 0; // Copies preserve identity through detach/rescue; new soldiers get fresh IDs.
     SoldierType type;
     SoldierStats stats;
@@ -47,6 +48,7 @@ struct Soldier {
     float attack_disabled_remaining = 0;
     float binding_remaining = 0;
     float ghost_time = 0; 
+    bool lost_hp_on_last_hit = false;
     bool has_joined_squad = false;
 
     AttackPhase attack_phase = AttackPhase::Ready;
@@ -57,6 +59,10 @@ struct Soldier {
     GridPosition strike_cell;
 
     explicit Soldier(SoldierType type = SoldierType::Basic);
+    bool IsPlayingHitAnimation() const {
+        return type == SoldierType::Archer && lost_hp_on_last_hit &&
+               ghost_time > initial_ghost_time - hit_animation_duration;
+    }
     bool CanAttack(bool attached) const;
     SoldierAction UpdateCombat(const std::vector<std::unique_ptr<Enemy>>& enemies,
                                bool attached, float delta_time);
