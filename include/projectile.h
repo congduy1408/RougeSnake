@@ -2,7 +2,7 @@
 #include "common.h"
 
 enum class ProjectileVisual { Arrow, Fireball, IceSpike, Rock, Binding };
-enum class HitEffect { None, CrabStun, Binding };
+enum class HitEffect { None, CrabStun, Binding, Burn };
 
 // A released projectile request, independent of its shooter's lifetime.
 struct ProjectileSpawn {

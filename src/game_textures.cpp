@@ -3,23 +3,25 @@
 #include <cmath>
 
 namespace {
-enum ArcherClip { Idle, Run, ReadyBow, Charge, Release, Hit };
-struct ArcherSheet {
-    const char* path;
-    int frames;
+constexpr int soldier_frame_size = 64;
+struct RangedSheetLayout {
+    int idle_frames;
+    int run_frames;
+    int prepare_frames;
+    int release_frames;
+    int hit_frames;
+    float feet_x;
+    float feet_y;
+    float scale;
+
+    constexpr int AttackStart() const { return idle_frames + run_frames; }
+    constexpr int HitStart() const { return AttackStart() + prepare_frames + release_frames; }
+    constexpr int TotalFrames() const { return HitStart() + hit_frames; }
 };
 
-constexpr ArcherSheet sheets[] = {
-    {"sprite/Character Pack 10/Archer/idle.png", 5},
-    {"sprite/Character Pack 10/Archer/run.png", 4},
-    {"sprite/Character Pack 10/Archer/attack ready.png", 2},
-    {"sprite/Character Pack 10/Archer/attack charge.png", 4},
-    {"sprite/Character Pack 10/Archer/attack release.png", 4},
-    {"sprite/Character Pack 10/Archer/hit.png", 2}
-};
-constexpr int frame_width = 81;
-constexpr int frame_height = 76;
-constexpr int swordsman_frame_size = 64;
+// Vertical export order: idle, run, attack, hit.
+constexpr RangedSheetLayout archer_layout{3, 5, 2, 2, 2, 33.0f, 45.0f, 0.65f};
+constexpr RangedSheetLayout mage_layout{3, 4, 1, 2, 2, 30.0f, 46.0f, 0.60f};
 // Vertical export order: idea 2, run 2, attack.
 constexpr int swordsman_idle_frames = 3;
 constexpr int swordsman_run_frames = 6;
@@ -28,6 +30,17 @@ constexpr int swordsman_swing_frames = 5;
 constexpr int swordsman_attack_start = swordsman_idle_frames + swordsman_run_frames;
 constexpr int swordsman_total_frames = swordsman_attack_start +
                                       swordsman_prepare_frames + swordsman_swing_frames;
+
+bool LoadSoldierSheet(Texture2D& sheet, const char* path, int frames) {
+    sheet = LoadTexture(path);
+    if (!IsTextureValid(sheet) || sheet.width != soldier_frame_size ||
+        sheet.height != soldier_frame_size * frames) {
+        TraceLog(LOG_ERROR, "Invalid soldier animation sheet: %s", path);
+        return false;
+    }
+    SetTextureFilter(sheet, TEXTURE_FILTER_POINT);
+    return true;
+}
 
 int PhaseFrame(float elapsed, float duration, int frames) {
     const float progress = duration > 0.0f ? elapsed / duration : 0.0f;
@@ -42,42 +55,28 @@ bool GameTextures::LoadAll() {
         return false;
     }
     SetTextureFilter(gametexture, TEXTURE_FILTER_POINT);
-    for (std::size_t i = 0; i < archer_sheets.size(); ++i) {
-        auto& texture = archer_sheets[i];
-        const auto& sheet = sheets[i];
-        texture = LoadTexture(sheet.path);
-        if (!IsTextureValid(texture) || texture.width != frame_width ||
-            texture.height != sheet.frames * frame_height) {
-            TraceLog(LOG_ERROR, "Invalid Archer animation sheet: %s", sheet.path);
-            UnLoadAll();
-            return false;
-        }
-        SetTextureFilter(texture, TEXTURE_FILTER_POINT);
-    }
-    swordsman_sheet = LoadTexture("sprite/swordsman.png");
-    if (!IsTextureValid(swordsman_sheet) || swordsman_sheet.width != swordsman_frame_size ||
-        swordsman_sheet.height != swordsman_frame_size * swordsman_total_frames) {
-        TraceLog(LOG_ERROR, "Invalid swordsman animation sheet: sprite/swordsman.png");
+    if (!LoadSoldierSheet(archer_sheet, "sprite/archer.png", archer_layout.TotalFrames()) ||
+        !LoadSoldierSheet(mage_sheet, "sprite/mage.png", mage_layout.TotalFrames()) ||
+        !LoadSoldierSheet(swordsman_sheet, "sprite/swordsman.png", swordsman_total_frames)) {
         UnLoadAll();
         return false;
     }
-    SetTextureFilter(swordsman_sheet, TEXTURE_FILTER_POINT);
     return true;
 }
 void GameTextures::UnLoadAll() {
     if (IsTextureValid(gametexture)) UnloadTexture(gametexture);
     gametexture = {};
-    for (auto& texture : archer_sheets) {
-        if (IsTextureValid(texture)) UnloadTexture(texture);
-        texture = {};
-    }
+    if (IsTextureValid(archer_sheet)) UnloadTexture(archer_sheet);
+    archer_sheet = {};
+    if (IsTextureValid(mage_sheet)) UnloadTexture(mage_sheet);
+    mage_sheet = {};
     if (IsTextureValid(swordsman_sheet)) UnloadTexture(swordsman_sheet);
     swordsman_sheet = {};
 }
 
 void GameTextures::DrawSoldier(const Soldier& soldier, Color tint, double elapsed, bool moving) const {
-    if (soldier.type == SoldierType::Archer) {
-        DrawArcher(soldier, tint, elapsed, moving);
+    if (soldier.type == SoldierType::Archer || soldier.type == SoldierType::Mage) {
+        DrawRangedSoldier(soldier, tint, elapsed, moving);
     } else {
         DrawSwordsman(soldier, tint, elapsed, moving);
     }
@@ -108,7 +107,7 @@ void GameTextures::DrawSwordsman(const Soldier& soldier, Color tint, double elap
     constexpr float feet_x = 16.5f;
     constexpr float scale = 0.75f;
     const Rectangle source = {
-        15.0f, 14.0f + frame * swordsman_frame_size, face_left ? crop_width : -crop_width, crop_height
+        15.0f, 14.0f + frame * soldier_frame_size, face_left ? crop_width : -crop_width, crop_height
     };
     const Rectangle destination = {
         (soldier.position.x + 0.5f) * cellsize, (soldier.position.y + 1.0f) * cellsize,
@@ -118,49 +117,44 @@ void GameTextures::DrawSwordsman(const Soldier& soldier, Color tint, double elap
     DrawTexturePro(swordsman_sheet, source, destination, origin, 0.0f, tint);
 }
 
-void GameTextures::DrawArcher(const Soldier& soldier, Color tint, double elapsed, bool moving) const {
-    ArcherClip clip = moving ? Run : Idle;
-    int frame = 0;
-    bool face_left = soldier.cur_dir == dir_left;
-    if (soldier.IsPlayingHitAnimation()) {
-        clip = Hit;
-        frame = PhaseFrame(Soldier::initial_ghost_time - soldier.ghost_time,
-                           Soldier::hit_animation_duration, sheets[Hit].frames);
-    } else if (soldier.attack_phase == AttackPhase::Prepare) {
-        const int ready_frames = sheets[ReadyBow].frames;
-        frame = PhaseFrame(soldier.phase_elapsed, soldier.stats.prepare_duration,
-                           ready_frames + sheets[Charge].frames);
-        clip = ReadyBow;
-        if (frame >= ready_frames) {
-            clip = Charge;
-            frame -= ready_frames;
-        }
-    } else if (soldier.attack_phase == AttackPhase::Attack) {
-        clip = Release;
-        frame = PhaseFrame(soldier.phase_elapsed, soldier.stats.attack_duration, sheets[Release].frames);
+void GameTextures::DrawRangedSoldier(const Soldier& soldier, Color tint, double elapsed, bool moving) const {
+    const bool is_mage = soldier.type == SoldierType::Mage;
+    const auto& layout = is_mage ? mage_layout : archer_layout;
+    const auto& sheet = is_mage ? mage_sheet : archer_sheet;
+    const bool playing_hit = soldier.IsPlayingHitAnimation();
+    const bool preparing = soldier.attack_phase == AttackPhase::Prepare;
+    const bool releasing = soldier.attack_phase == AttackPhase::Attack;
+    const float aim_x = soldier.ranged_aim.x;
+    const bool face_left = !playing_hit && (preparing || releasing) && aim_x != 0.0f
+        ? aim_x < 0.0f : soldier.cur_dir == dir_left;
+
+    int frame;
+    if (playing_hit) {
+        frame = layout.HitStart() +
+                PhaseFrame(Soldier::initial_ghost_time - soldier.ghost_time,
+                           Soldier::hit_animation_duration, layout.hit_frames);
+    } else if (preparing) {
+        frame = layout.AttackStart() +
+                PhaseFrame(soldier.phase_elapsed, soldier.stats.prepare_duration, layout.prepare_frames);
+    } else if (releasing) {
+        frame = layout.AttackStart() + layout.prepare_frames +
+                PhaseFrame(soldier.phase_elapsed, soldier.stats.attack_duration, layout.release_frames);
     } else {
-        const double frame_time = moving ? 0.10 : 0.15;
-        frame = int(std::fmod(elapsed / frame_time, sheets[clip].frames));
-    }
-    if ((clip == ReadyBow || clip == Charge || clip == Release) &&
-        soldier.ranged_aim.x != 0.0f) {
-        face_left = soldier.ranged_aim.x < 0.0f;
+        const int frames = moving ? layout.run_frames : layout.idle_frames;
+        const int start = moving ? layout.idle_frames : 0;
+        frame = start + int(std::fmod(elapsed / 0.10, frames));
     }
 
-    // One crop and feet anchor for all clips, including the extended bow.
-    constexpr float crop_width = 31.0f;
-    constexpr float crop_height = 28.0f;
-    constexpr float feet_x = 12.5f;
-    constexpr float scale = 0.75f;
-    const Rectangle source = {
-        15.0f, 48.0f + frame * frame_height, face_left ? -crop_width : crop_width, crop_height
-    };
+    // Keep the full frame for authored effects and anchor each character at its feet.
+    constexpr float frame_size = soldier_frame_size;
+    const Rectangle source = {0.0f, frame * frame_size, face_left ? frame_size : -frame_size, frame_size};
     const Rectangle destination = {
         (soldier.position.x + 0.5f) * cellsize, (soldier.position.y + 1.0f) * cellsize,
-        crop_width * scale, crop_height * scale
+        frame_size * layout.scale, frame_size * layout.scale
     };
-    const Vector2 origin = {(face_left ? crop_width - feet_x : feet_x) * scale, destination.height};
-    DrawTexturePro(archer_sheets[clip], source, destination, origin, 0.0f, tint);
+    const Vector2 origin = {(face_left ? layout.feet_x : frame_size - layout.feet_x) * layout.scale,
+                            layout.feet_y * layout.scale};
+    DrawTexturePro(sheet, source, destination, origin, 0.0f, tint);
 }
 
 const Texture2D& GameTextures::GetTexture() const{

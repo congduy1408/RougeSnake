@@ -5,7 +5,7 @@
 
 class Enemy;
 
-enum class SoldierType { Basic, Veteran, Archer };
+enum class SoldierType { Basic, Veteran, Archer, Mage };
 enum class AttackStyle { Melee, Ranged };
 
 struct SoldierStats {
@@ -50,6 +50,7 @@ struct Soldier {
     float ghost_time = 0; 
     bool lost_hp_on_last_hit = false;
     bool has_joined_squad = false;
+    bool cast_ice_next = false;
 
     AttackPhase attack_phase = AttackPhase::Ready;
     float phase_elapsed = 0.0f;
@@ -60,7 +61,7 @@ struct Soldier {
 
     explicit Soldier(SoldierType type = SoldierType::Basic);
     bool IsPlayingHitAnimation() const {
-        return type == SoldierType::Archer && lost_hp_on_last_hit &&
+        return stats.attack_style == AttackStyle::Ranged && lost_hp_on_last_hit &&
                ghost_time > initial_ghost_time - hit_animation_duration;
     }
     bool CanAttack(bool attached) const;

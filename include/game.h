@@ -17,7 +17,8 @@ struct RecruitSpawnSettings {
     float skill_multiplier = 1.0f;
     std::size_t max_waiting = 2;
     std::vector<std::pair<SoldierType, int>> type_weights = {
-        {SoldierType::Basic, 60}, {SoldierType::Veteran, 20}, {SoldierType::Archer, 20}
+        {SoldierType::Basic, 50}, {SoldierType::Veteran, 20},
+        {SoldierType::Archer, 20}, {SoldierType::Mage, 10}
     };
 };
 

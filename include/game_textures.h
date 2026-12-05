@@ -1,6 +1,5 @@
 #pragma once
 #include "common.h"
-#include <array>
 
 struct Soldier;
 
@@ -26,10 +25,11 @@ class GameTextures {
         Rectangle GetSpriteRect(SpriteID id) const;
         void DrawSoldier(const Soldier& soldier, Color tint, double elapsed, bool moving) const;
     private:
-        void DrawArcher(const Soldier& soldier, Color tint, double elapsed, bool moving) const;
+        void DrawRangedSoldier(const Soldier& soldier, Color tint, double elapsed, bool moving) const;
         void DrawSwordsman(const Soldier& soldier, Color tint, double elapsed, bool moving) const;
         Texture2D gametexture{};
-        std::array<Texture2D, 6> archer_sheets{};
+        Texture2D archer_sheet{};
+        Texture2D mage_sheet{};
         Texture2D swordsman_sheet{};
 
 };

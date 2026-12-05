@@ -208,10 +208,10 @@ bool game::TravelToBossDoor(std::size_t index) {
 
 void game::ReadBossDoorPopupInput() {
     if (active_boss_door>=boss_doors.size()) { boss_door_popup=false; state.currentScreen=STAGE; return; }
-    if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_TAB)) { CloseBossDoorPopup(); return; }
+    if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_TAB)) { CloseBossDoorPopup(); return; }
     if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_DOWN))
         boss_popup_choice=BossDoorReady(boss_doors[active_boss_door]) ? 1-boss_popup_choice : 1;
-    if (IsKeyPressed(KEY_ENTER)) {
+    if (IsKeyPressed(KEY_SPACE)) {
         if (boss_popup_choice==0) EnterBossDoor(active_boss_door);
         else CloseBossDoorPopup();
     }
@@ -248,7 +248,7 @@ void game::DrawBossDoorPopup() const {
     if (boss_popup_choice==1) DrawRectangle(336,365,136,27,Fade(accent,.2f));
     DrawText("ENTER",118,371,14,ready?accent:GRAY);
     DrawText("CANCEL",354,371,14,accent);
-    DrawText("Arrows: Select   Enter: Confirm   Esc: Cancel",104,424,12,muted);
+    DrawText("Arrows: Select   Space: Confirm   Enter: Cancel",104,424,12,muted);
 }
 
 void game::DrawBossTravelMenu() const {
@@ -275,6 +275,6 @@ void game::DrawBossTravelMenu() const {
     Wrapped("Requires: "+(required.empty()?std::string("None"):required),284,220,300,WHITE,2);
     if (!missing.empty()) Wrapped("Missing: "+missing,284,264,300,ORANGE,2);
     Wrapped(here?"You are in this door's room.":"Return near this door. Locked doors can be visited too.",284,310,300,muted,3);
-    DrawText(here?"Already here":"Enter: Travel to door room",284,382,12,here?muted:accent);
+    DrawText(here?"Already here":"Space: Travel to door room",284,382,12,here?muted:accent);
     if (!boss_feedback.empty()) Wrapped(boss_feedback,284,412,300,ORANGE,2);
 }

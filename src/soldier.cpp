@@ -17,6 +17,14 @@ SoldierStats GetSoldierStats(SoldierType type) {
             stats.attack_duration = 0.08f;
             stats.recovery_duration = 0.7f;
             break;
+        case SoldierType::Mage:
+            stats.attack_style = AttackStyle::Ranged;
+            stats.detection_range = 4;
+            stats.projectile_range = 4;
+            stats.prepare_duration = 0.3f;
+            stats.attack_duration = 0.1f;
+            stats.recovery_duration = 0.9f;
+            break;
     }
     return stats;
 }
@@ -46,8 +54,15 @@ SoldierAction Soldier::ReleaseAttack() {
             return {{strike_cell}, stats.damage, {}, position};
         case AttackStyle::Ranged: {
             SoldierAction action;
-            action.projectiles.push_back({position, ranged_aim, stats.projectile_speed,
-                                          stats.projectile_range, stats.damage});
+            ProjectileSpawn shot{position, ranged_aim, stats.projectile_speed,
+                                 stats.projectile_range, stats.damage};
+            if (type == SoldierType::Mage) {
+                shot.visual = cast_ice_next ? ProjectileVisual::IceSpike : ProjectileVisual::Fireball;
+                shot.slow_duration = cast_ice_next ? 2.0f : 0.0f;
+                shot.hit_effect = cast_ice_next ? HitEffect::None : HitEffect::Burn;
+                cast_ice_next = !cast_ice_next;
+            }
+            action.projectiles.push_back(shot);
             return action;
         }
     }
@@ -90,7 +105,10 @@ SoldierAction Soldier::UpdateCombat(const std::vector<std::unique_ptr<Enemy>>& e
             const int dx = target.x - position.x;
             const int dy = target.y - position.y;
             const int distance = std::max(std::abs(dx), std::abs(dy));
-            if (distance > 0 && distance <= stats.detection_range) {
+            const int spell_range = stats.projectile_range;
+            const bool in_projectile_range = type != SoldierType::Mage ||
+                dx * dx + dy * dy <= spell_range * spell_range;
+            if (distance > 0 && distance <= stats.detection_range && in_projectile_range) {
                 detected_targets.push_back(target);
             }
         }

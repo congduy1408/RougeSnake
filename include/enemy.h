@@ -43,6 +43,8 @@ class Enemy: public GameObject {
         int living_summons = 0;
         bool IsDead() const;
         void ApplySlow(float duration);
+        void ApplyBurn(GridPosition source);
+        int GetHp() const { return hp; }
         void SetDetectionReduction(int reduction) { detection_reduction = std::max(0, reduction); }
         void OnSnakeEnter(Snake& snake) override;
         virtual EnemyAction Update(const Board& board, const Snake& snake,
@@ -58,6 +60,8 @@ class Enemy: public GameObject {
         int observation_radius = 1;
         int detection_reduction = 0;
         float slow_remaining = 0.0f;
+        float burn_remaining = 0.0f;
+        GridPosition burn_source;
         std::vector<GridPosition> visible_attack_zone;
 
         AttackPhase attack_phase = AttackPhase::Ready;

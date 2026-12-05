@@ -89,6 +89,7 @@ void Enemy::Draw() const {
     if (escape_remaining >= 0) color = static_cast<int>(escape_remaining*10)%2 ? WHITE : SKYBLUE;
     DrawRectangle(position.x*cellsize, position.y*cellsize, cellsize, cellsize, color);
     const Vector2 center{(position.x+.5f)*cellsize, (position.y+.5f)*cellsize};
+    if (burn_remaining > 0.0f) DrawCircleLines(center.x, center.y, cellsize * 0.7f, ORANGE);
     const Vector2 forward = Vector2Normalize({float(facing.x),float(facing.y)});
     // Short cone edges make facing readable without filling the playfield.
     for (float angle : {-60.f,60.f}) {
@@ -135,6 +136,11 @@ void Enemy::TakeDamage(int damage, GridPosition source) {
 }
 bool Enemy::IsDead() const { return hp<=0 || escaped; }
 void Enemy::ApplySlow(float duration) { slow_remaining=std::max(slow_remaining,duration); }
+void Enemy::ApplyBurn(GridPosition source) {
+    if (burn_remaining > 0.0f) return;
+    burn_remaining = 1.0f;
+    burn_source = source;
+}
 void Enemy::OnSnakeEnter(Snake&) {}
 void Enemy::ChangeAttackPhase(AttackPhase next) { attack_phase=next; phase_elapsed=0; }
 bool Enemy::InPatrol(GridPosition cell) const { return Distance(cell,home_position)<=roam_radius; }
@@ -242,6 +248,11 @@ void Enemy::MoveToward(const Board& board,const Snake& snake,const std::vector<S
 EnemyAction Enemy::Update(const Board& board,const Snake& snake,const std::vector<Soldier>& waiting,
                           float dt,const std::vector<GridPosition>& occupied) {
     if (IsDead() || dt<0) return {};
+    if (burn_remaining > 0.0f) {
+        burn_remaining = std::max(0.0f, burn_remaining - dt);
+        if (burn_remaining <= 0.0f) TakeDamage(1, burn_source);
+        if (IsDead()) return {};
+    }
     if (escape_remaining>=0) {
         escape_remaining-=dt;
         if (escape_remaining<=0) escaped=true;

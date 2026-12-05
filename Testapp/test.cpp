@@ -4,6 +4,7 @@ void TestApp::RecruitSoldier(Snake& snake) {
     if (IsKeyPressed(KEY_K)) snake.Grow(SoldierType::Basic);
     else if (IsKeyPressed(KEY_L)) snake.Grow(SoldierType::Veteran);
     else if (IsKeyPressed(KEY_O)) snake.Grow(SoldierType::Archer);
+    else if (IsKeyPressed(KEY_G)) snake.Grow(SoldierType::Mage);
 }
 
 void TestApp::ModifySnakeHp(Snake& snake, int index, std::vector<Soldier>& detached_soldiers) {

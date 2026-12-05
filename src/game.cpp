@@ -4,6 +4,16 @@
 #include <limits>
 
 namespace {
+const char* SoldierRole(SoldierType type) {
+    switch (type) {
+        case SoldierType::Basic: return "Basic";
+        case SoldierType::Veteran: return "Veteran";
+        case SoldierType::Archer: return "Archer";
+        case SoldierType::Mage: return "Mage";
+    }
+    return "";
+}
+
 const Color menu_background = {13, 20, 25, 255};
 const Color menu_panel = {23, 34, 40, 255};
 const Color menu_muted = {158, 178, 181, 255};
@@ -28,7 +38,7 @@ Rectangle MenuButton() {
 }
 
 bool MenuButtonPressed() {
-    return IsKeyPressed(KEY_ENTER) ||
+    return IsKeyPressed(KEY_SPACE) ||
         (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
          CheckCollisionPointRec(GetMousePosition(), MenuButton()));
 }
@@ -76,7 +86,8 @@ void DrawMenuScreen(bool defeated, bool restart_failed) {
     DrawRectangleRec(button, hovered ? menu_accent : Fade(menu_accent, 0.85f));
     CenterMenuText(defeated ? "RETRY EXPEDITION" : "START EXPEDITION", 342, 18, menu_background);
     CenterMenuText(restart_failed ? "Restart failed. Check room files and try again." :
-                   "ENTER or click to begin   /   ESC to quit", 391, 12,
+                   (defeated ? "SPACE or click to retry   /   ENTER to quit" :
+                               "SPACE or click to begin   /   ESC to quit"), 391, 12,
                    restart_failed ? ORANGE : menu_muted);
 }
 }
@@ -395,6 +406,7 @@ void game::Draw(const GameTextures& textures) {
             DrawMenuScreen(false, false);
         } break;
         case PAUSE_MENU:
+        case PAUSED:
         case STAGE: {
             Camera2D room_camera = {};
             room_camera.offset = {0.0f, static_cast<float>(squad_hud_height)};
@@ -432,6 +444,10 @@ void game::Draw(const GameTextures& textures) {
             if (state.currentScreen == PAUSE_MENU) {
                 if (boss_door_popup) DrawBossDoorPopup();
                 else DrawPauseMenu();
+            } else if (state.currentScreen == PAUSED) {
+                DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.55f));
+                constexpr int pause_font_size = 32;
+                CenterMenuText("Pause", (screenHeight - pause_font_size) / 2, pause_font_size, RAYWHITE);
             }
         } break;
         case GAMEOVER: {
@@ -446,12 +462,14 @@ void game::DrawSquadHud() const {
     int basic = 0;
     int veteran = 0;
     int archer = 0;
+    int mage = 0;
     // The leader is body[0] and is not included in follower capacity or roles.
     for (std::size_t i = 1; i < spawn_snake.body.size(); ++i) {
         switch (spawn_snake.body[i].type) {
             case SoldierType::Basic: ++basic; break;
             case SoldierType::Veteran: ++veteran; break;
             case SoldierType::Archer: ++archer; break;
+            case SoldierType::Mage: ++mage; break;
         }
     }
 
@@ -459,9 +477,10 @@ void game::DrawSquadHud() const {
     DrawText(TextFormat("SQUAD %d/%d",
         static_cast<int>(spawn_snake.GetFollowerCount()),
         static_cast<int>(spawn_snake.max_followers)), 16, 14, 18, menu_accent);
-    DrawText(TextFormat("Basic x%d", basic), 180, 16, 16, SKYBLUE);
-    DrawText(TextFormat("Veteran x%d", veteran), 320, 16, 16, ORANGE);
-    DrawText(TextFormat("Archer x%d", archer), 480, 16, 16, VIOLET);
+    DrawText(TextFormat("Basic x%d", basic), 150, 16, 16, SKYBLUE);
+    DrawText(TextFormat("Veteran x%d", veteran), 265, 16, 16, ORANGE);
+    DrawText(TextFormat("Archer x%d", archer), 395, 16, 16, VIOLET);
+    DrawText(TextFormat("Mage x%d", mage), 515, 16, 16, SKYBLUE);
 
     DrawText("CIPHER", 12, 40, 12, menu_muted);
     const auto matches = inventory.CipherMatches();
@@ -509,8 +528,7 @@ void game::DrawPauseMenu() const {
         const std::size_t first = selected_soldier >= 8 ? selected_soldier - 7 : 0;
         for (std::size_t i = first; i < spawn_snake.body.size() && i < first + 8; ++i) {
             const Soldier& soldier = spawn_snake.body[i];
-            const char* role = soldier.type == SoldierType::Archer ? "Archer" :
-                               soldier.type == SoldierType::Veteran ? "Veteran" : "Basic";
+            const char* role = SoldierRole(soldier.type);
             const int y = 150 + static_cast<int>(i - first) * 32;
             if (i == selected_soldier) DrawRectangle(40, y - 4, 204, 28, Fade(menu_accent, 0.16f));
             DrawText(i == 0 ? "Leader" : TextFormat("%d. %s", static_cast<int>(i), role),
@@ -520,8 +538,7 @@ void game::DrawPauseMenu() const {
             const Soldier& soldier = spawn_snake.body[selected_soldier];
             DrawText(selected_soldier == 0 ? "LEADER" : "FOLLOWER", 274, 152, 18, RAYWHITE);
             DrawText(TextFormat("HP: %d / %d", soldier.hp, soldier.stats.max_hp), 274, 190, 18, menu_accent);
-            const char* role = soldier.type == SoldierType::Archer ? "Archer" :
-                               soldier.type == SoldierType::Veteran ? "Veteran" : "Basic";
+            const char* role = SoldierRole(soldier.type);
             DrawText(selected_soldier == 0 ? "Leader details coming later." : role, 274, 222, 14, menu_muted);
             const bool can_heal = healing_shards > 0 && soldier.hp > 0 && soldier.hp < soldier.stats.max_hp;
             if (soldier_actions)
@@ -532,13 +549,13 @@ void game::DrawPauseMenu() const {
                      can_heal ? menu_accent : menu_muted);
             if (soldier_actions && selected_action == 1)
                 DrawText(soldier.hp >= soldier.stats.max_hp ? "Already at full health." :
-                         healing_shards == 0 ? "Collect a healing shard first." : "Uses one shard. Enter to heal.",
+                         healing_shards == 0 ? "Collect a healing shard first." : "Uses one shard. Space to heal.",
                          274, 402, 12, menu_muted);
             if (confirm_detach) {
                 DrawText("Leave this soldier in the room?", 274, 354, 14, ORANGE);
-                DrawText("Enter: Confirm   Esc: Cancel", 274, 380, 12, RAYWHITE);
+                DrawText("Space: Confirm   Enter: Cancel", 274, 380, 12, RAYWHITE);
             } else if (soldier_actions) {
-                DrawText("Up/Down: Action   Enter: Use", 274, 354, 14, menu_muted);
+                DrawText("Up/Down: Action   Space: Use", 274, 354, 14, menu_muted);
             }
         }
     } else if (menu_tab == 1) {
@@ -564,7 +581,7 @@ void game::DrawPauseMenu() const {
             DrawItemDescription(item.description, 284, 248, 300);
             if (item.id == "cryptbound_book")
                 DrawText("Clue reveal: coming later.", 284, 328, 12, menu_muted);
-            DrawText("Enter: Select item", 284, 356, 12, RAYWHITE);
+            DrawText("Space: Select item", 284, 356, 12, RAYWHITE);
         } else {
             DrawText("J: Filler   U: Cycle auras", 48, 185, 14, menu_muted);
             DrawText("P: Cycle spells", 48, 215, 14, menu_muted);
@@ -577,8 +594,8 @@ void game::DrawPauseMenu() const {
         DrawBossTravelMenu();
     }
     DrawText(menu_tab == 2 ? "Q / W: Tabs     Up / Down: Browse enemies" :
-             "Q / W: Tabs     Up / Down: Select     Enter: Actions", 44, screenHeight - 92, 12, menu_muted);
-    DrawText("Tab: Resume     Esc: Back / Resume", 44, screenHeight - 66, 12, menu_muted);
+             "Q / W: Tabs     Up / Down: Select     Space: Actions", 44, screenHeight - 92, 12, menu_muted);
+    DrawText("Tab: Resume     Enter: Back / Resume", 44, screenHeight - 66, 12, menu_muted);
 }
 
 void game::ReadPauseMenuInput() {
@@ -588,7 +605,7 @@ void game::ReadPauseMenuInput() {
         soldier_actions = confirm_detach = false;
         return;
     }
-    if (IsKeyPressed(KEY_ESCAPE)) {
+    if (IsKeyPressed(KEY_ENTER)) {
         if (confirm_detach) confirm_detach = false;
         else if (soldier_actions) soldier_actions = false;
         else state.currentScreen = STAGE;
@@ -604,7 +621,7 @@ void game::ReadPauseMenuInput() {
         menu_item = std::min(menu_item, inventory.items.size() - 1);
         if (IsKeyPressed(KEY_UP) && menu_item > 0) --menu_item;
         if (IsKeyPressed(KEY_DOWN) && menu_item + 1 < inventory.items.size()) ++menu_item;
-        if (IsKeyPressed(KEY_ENTER)) inventory.selected = menu_item;
+        if (IsKeyPressed(KEY_SPACE)) inventory.selected = menu_item;
         return;
     }
     if (menu_tab == 3) {
@@ -612,7 +629,7 @@ void game::ReadPauseMenuInput() {
         menu_boss_door = std::min(menu_boss_door, boss_doors.size() - 1);
         if (IsKeyPressed(KEY_UP) && menu_boss_door > 0) { --menu_boss_door; boss_feedback.clear(); }
         if (IsKeyPressed(KEY_DOWN) && menu_boss_door + 1 < boss_doors.size()) { ++menu_boss_door; boss_feedback.clear(); }
-        if (IsKeyPressed(KEY_ENTER)) TravelToBossDoor(menu_boss_door);
+        if (IsKeyPressed(KEY_SPACE)) TravelToBossDoor(menu_boss_door);
         return;
     }
     if (menu_tab == 2) {
@@ -627,14 +644,14 @@ void game::ReadPauseMenuInput() {
     if (!soldier_actions) {
         if (IsKeyPressed(KEY_UP) && selected_soldier > 0) --selected_soldier;
         if (IsKeyPressed(KEY_DOWN) && selected_soldier + 1 < spawn_snake.body.size()) ++selected_soldier;
-        if (IsKeyPressed(KEY_ENTER)) {
+        if (IsKeyPressed(KEY_SPACE)) {
             soldier_actions = true;
             selected_action = selected_soldier == 0 ? 1 : 0;
         }
     } else {
         if (!confirm_detach && (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_DOWN)))
             selected_action = 1 - selected_action;
-        if (!IsKeyPressed(KEY_ENTER)) return;
+        if (!IsKeyPressed(KEY_SPACE)) return;
         if (selected_action == 1) {
             HealSoldier(selected_soldier);
             return;
@@ -671,7 +688,9 @@ void game::ReadInput() {
             }
         } break;
         case STAGE: {
-            if (IsKeyPressed(KEY_TAB) || IsKeyPressed(KEY_ESCAPE)) {
+            if (IsKeyPressed(KEY_ESCAPE)) {
+                state.currentScreen = PAUSED;
+            } else if (IsKeyPressed(KEY_TAB) || IsKeyPressed(KEY_ENTER)) {
                 state.currentScreen = PAUSE_MENU;
                 selected_soldier = 0;
                 soldier_actions = confirm_detach = false;
@@ -697,6 +716,9 @@ void game::ReadInput() {
                 }
             }
         } break;
+        case PAUSED:
+            if (IsKeyPressed(KEY_ESCAPE)) state.currentScreen = STAGE;
+            break;
         case PAUSE_MENU: {
             ReadPauseMenuInput();
         } break;
@@ -939,7 +961,10 @@ void game::UpdateProjectiles(float delta_time) {
         if (victim) {
             const GridPosition source{static_cast<int>(std::floor((it->position.x-it->direction.x*cellsize)/cellsize)),
                                       static_cast<int>(std::floor((it->position.y-it->direction.y*cellsize)/cellsize))};
+            const int previous_hp = victim->GetHp();
             victim->TakeDamage(it->damage, source);
+            if (it->hit_effect == HitEffect::Burn && !victim->IsDead() && victim->GetHp() < previous_hp)
+                victim->ApplyBurn(source);
             if (it->slow_duration > 0 && !victim->IsDead()) victim->ApplySlow(it->slow_duration);
         }
         if (soldier_hit) {

@@ -10,7 +10,7 @@ int main()
     InitWindow(screenWidth, screenHeight, "Rouge Snake");
     ToggleBorderlessWindowed();
     SetTargetFPS(60);
-    SetExitKey(KEY_NULL); // Esc belongs to the pause menu during gameplay.
+    SetExitKey(KEY_NULL); // The game handles pause and quit keys.
 
     constexpr double fixed_time_step = 1.0 / 60.0;
     double accumulated_time = 0.0;
@@ -65,9 +65,9 @@ int main()
             frame_time = std::min(frame_time, 0.25);
             accumulated_time += frame_time;
             
+            if ((game.state.currentScreen == MAIN_MENU && IsKeyPressed(KEY_ESCAPE)) ||
+                (game.state.currentScreen == GAMEOVER && IsKeyPressed(KEY_ENTER))) break;
             game.ReadInput();
-            if ((game.state.currentScreen == MAIN_MENU || game.state.currentScreen == GAMEOVER) &&
-                IsKeyPressed(KEY_ESCAPE)) break;
             if (game.state.currentScreen == STAGE) {
                 test.ModifySnakeHp(game.spawn_snake, 2, game.detached_soldiers);
                 test.RecruitSoldier(game.spawn_snake);
