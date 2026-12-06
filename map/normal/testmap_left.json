@@ -13,34 +13,39 @@
   "tiles": [
     {
       "name": "ground",
-      "ratio": 100,
-      "color": "#ae8a5e"
+      "color": "#ae8a5e",
+      "ratio": 100
     },
     {
       "name": "wall",
-      "ratio": 100,
-      "color": "#555555"
+      "color": "#555555",
+      "ratio": 100
     },
     {
       "name": "gap",
-      "ratio": 100,
-      "color": "#151515"
+      "color": "#151515",
+      "ratio": 100
     },
     {
       "name": "enemy",
-      "ratio": 100,
-      "color": "#ff2600"
+      "color": "#ff2600",
+      "ratio": 100
     },
     {
       "name": "item",
-      "ratio": 100,
-      "color": "#ffcc00"
+      "color": "#ffcc00",
+      "ratio": 100
+    },
+    {
+      "name": "raised_ground",
+      "color": "#d3ad72",
+      "ratio": 100
     }
   ],
   "layers": [
     {
-      "index": 0,
       "name": "Layer 0",
+      "index": 0,
       "visible": true,
       "cells": [
         {
@@ -1119,54 +1124,64 @@
           "y": 3
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 4,
-          "y": 3
+          "y": 3,
+          "sprite": "terrace_corner_nw"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 5,
-          "y": 3
+          "y": 3,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 6,
-          "y": 3
+          "y": 3,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 3
+          "y": 3,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 3
+          "y": 3,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 3
+          "y": 3,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 3
+          "y": 3,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 3
+          "y": 3,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 3
+          "y": 3,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 13,
-          "y": 3
+          "y": 3,
+          "sprite": "terrace_corner_ne"
         },
         {
           "name": "ground",
@@ -1309,54 +1324,64 @@
           "y": 4
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 4,
-          "y": 4
+          "y": 4,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 5,
-          "y": 4
+          "y": 4,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 6,
-          "y": 4
+          "y": 4,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 4
+          "y": 4,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 4
+          "y": 4,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 4
+          "y": 4,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 4
+          "y": 4,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 4
+          "y": 4,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 4
+          "y": 4,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 13,
-          "y": 4
+          "y": 4,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -1499,54 +1524,64 @@
           "y": 5
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 4,
-          "y": 5
+          "y": 5,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 5,
-          "y": 5
+          "y": 5,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 6,
-          "y": 5
+          "y": 5,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 5
+          "y": 5,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 5
+          "y": 5,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 5
+          "y": 5,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 5
+          "y": 5,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 5
+          "y": 5,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 5
+          "y": 5,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 13,
-          "y": 5
+          "y": 5,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -1689,54 +1724,64 @@
           "y": 6
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 4,
-          "y": 6
+          "y": 6,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 5,
-          "y": 6
+          "y": 6,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 6,
-          "y": 6
+          "y": 6,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 6
+          "y": 6,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 6
+          "y": 6,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 6
+          "y": 6,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 6
+          "y": 6,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 6
+          "y": 6,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 6
+          "y": 6,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 13,
-          "y": 6
+          "y": 6,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -1879,54 +1924,64 @@
           "y": 7
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 4,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 5,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 6,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 13,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -1979,34 +2034,40 @@
           "y": 7
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 24,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_corner_nw"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 25,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 26,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 7
+          "y": 7,
+          "sprite": "terrace_corner_ne"
         },
         {
           "name": "ground",
@@ -2069,54 +2130,64 @@
           "y": 8
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 4,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 5,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 6,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 13,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -2169,34 +2240,40 @@
           "y": 8
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 24,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 25,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 26,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 8
+          "y": 8,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -2259,54 +2336,64 @@
           "y": 9
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 4,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 5,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 6,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 13,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -2359,34 +2446,40 @@
           "y": 9
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 24,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 25,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 26,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 9
+          "y": 9,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -2449,54 +2542,64 @@
           "y": 10
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 4,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_corner_sw"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 5,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 6,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_stair_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 13,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_corner_se"
         },
         {
           "name": "ground",
@@ -2549,34 +2652,40 @@
           "y": 10
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 24,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 25,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 26,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 10
+          "y": 10,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -2739,34 +2848,40 @@
           "y": 11
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 24,
-          "y": 11
+          "y": 11,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 25,
-          "y": 11
+          "y": 11,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 26,
-          "y": 11
+          "y": 11,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 11
+          "y": 11,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 11
+          "y": 11,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 11
+          "y": 11,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -2929,34 +3044,40 @@
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 24,
-          "y": 12
+          "y": 12,
+          "sprite": "terrace_corner_sw"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 25,
-          "y": 12
+          "y": 12,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 26,
-          "y": 12
+          "y": 12,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 12
+          "y": 12,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 12
+          "y": 12,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 12
+          "y": 12,
+          "sprite": "terrace_corner_se"
         },
         {
           "name": "ground",
@@ -3894,59 +4015,70 @@
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 17
+          "y": 17,
+          "sprite": "terrace_corner_nw"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 17
+          "y": 17,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 17
+          "y": 17,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 30,
-          "y": 17
+          "y": 17,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 31,
-          "y": 17
+          "y": 17,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 32,
-          "y": 17
+          "y": 17,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 33,
-          "y": 17
+          "y": 17,
+          "sprite": "terrace_stair_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 34,
-          "y": 17
+          "y": 17,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 35,
-          "y": 17
+          "y": 17,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 36,
-          "y": 17
+          "y": 17,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 37,
-          "y": 17
+          "y": 17,
+          "sprite": "terrace_corner_ne"
         },
         {
           "name": "ground",
@@ -4084,59 +4216,70 @@
           "y": 18
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 18
+          "y": 18,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 18
+          "y": 18,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 18
+          "y": 18,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 30,
-          "y": 18
+          "y": 18,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 31,
-          "y": 18
+          "y": 18,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 32,
-          "y": 18
+          "y": 18,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 33,
-          "y": 18
+          "y": 18,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 34,
-          "y": 18
+          "y": 18,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 35,
-          "y": 18
+          "y": 18,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 36,
-          "y": 18
+          "y": 18,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 37,
-          "y": 18
+          "y": 18,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -4274,59 +4417,70 @@
           "y": 19
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 19
+          "y": 19,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 19
+          "y": 19,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 19
+          "y": 19,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 30,
-          "y": 19
+          "y": 19,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 31,
-          "y": 19
+          "y": 19,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 32,
-          "y": 19
+          "y": 19,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 33,
-          "y": 19
+          "y": 19,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 34,
-          "y": 19
+          "y": 19,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 35,
-          "y": 19
+          "y": 19,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 36,
-          "y": 19
+          "y": 19,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 37,
-          "y": 19
+          "y": 19,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -4364,34 +4518,40 @@
           "y": 20
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_corner_nw"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_edge_n"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_corner_ne"
         },
         {
           "name": "ground",
@@ -4464,59 +4624,70 @@
           "y": 20
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 30,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 31,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 32,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 33,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 34,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 35,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 36,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 37,
-          "y": 20
+          "y": 20,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -4554,34 +4725,40 @@
           "y": 21
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -4654,59 +4831,70 @@
           "y": 21
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 30,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 31,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 32,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 33,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 34,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 35,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 36,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 37,
-          "y": 21
+          "y": 21,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -4744,34 +4932,40 @@
           "y": 22
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -4844,59 +5038,70 @@
           "y": 22
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_stair_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 30,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 31,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 32,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 33,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 34,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 35,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 36,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 37,
-          "y": 22
+          "y": 22,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -4934,34 +5139,40 @@
           "y": 23
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -5034,59 +5245,70 @@
           "y": 23
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 30,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 31,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 32,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 33,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 34,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 35,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 36,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 37,
-          "y": 23
+          "y": 23,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -5124,34 +5346,40 @@
           "y": 24
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -5224,59 +5452,70 @@
           "y": 24
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 30,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 31,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 32,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 33,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 34,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 35,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 36,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 37,
-          "y": 24
+          "y": 24,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -5314,34 +5553,40 @@
           "y": 25
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 7,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_corner_sw"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 8,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 9,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 10,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 11,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 12,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_corner_se"
         },
         {
           "name": "ground",
@@ -5414,59 +5659,70 @@
           "y": 25
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 30,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 31,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 32,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 33,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 34,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 35,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 36,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 37,
-          "y": 25
+          "y": 25,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -5604,59 +5860,70 @@
           "y": 26
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 26
+          "y": 26,
+          "sprite": "terrace_edge_w"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 26
+          "y": 26,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 26
+          "y": 26,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 30,
-          "y": 26
+          "y": 26,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 31,
-          "y": 26
+          "y": 26,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 32,
-          "y": 26
+          "y": 26,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 33,
-          "y": 26
+          "y": 26,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 34,
-          "y": 26
+          "y": 26,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 35,
-          "y": 26
+          "y": 26,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 36,
-          "y": 26
+          "y": 26,
+          "sprite": "terrace_center"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 37,
-          "y": 26
+          "y": 26,
+          "sprite": "terrace_edge_e"
         },
         {
           "name": "ground",
@@ -5794,59 +6061,70 @@
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 27,
-          "y": 27
+          "y": 27,
+          "sprite": "terrace_corner_sw"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 28,
-          "y": 27
+          "y": 27,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 29,
-          "y": 27
+          "y": 27,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 30,
-          "y": 27
+          "y": 27,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 31,
-          "y": 27
+          "y": 27,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 32,
-          "y": 27
+          "y": 27,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 33,
-          "y": 27
+          "y": 27,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 34,
-          "y": 27
+          "y": 27,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 35,
-          "y": 27
+          "y": 27,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 36,
-          "y": 27
+          "y": 27,
+          "sprite": "terrace_edge_s"
         },
         {
-          "name": "ground",
+          "name": "raised_ground",
           "x": 37,
-          "y": 27
+          "y": 27,
+          "sprite": "terrace_corner_se"
         },
         {
           "name": "ground",
@@ -6044,6 +6322,38 @@
           "y": 28
         }
       ]
+    }
+  ],
+  "stairs": [
+    {
+      "lower": {
+        "x": 8,
+        "y": 11
+      },
+      "upper": {
+        "x": 8,
+        "y": 10
+      }
+    },
+    {
+      "lower": {
+        "x": 33,
+        "y": 16
+      },
+      "upper": {
+        "x": 33,
+        "y": 17
+      }
+    },
+    {
+      "lower": {
+        "x": 26,
+        "y": 22
+      },
+      "upper": {
+        "x": 27,
+        "y": 22
+      }
     }
   ]
 }

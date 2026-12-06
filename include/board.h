@@ -13,6 +13,8 @@ enum CellType {
 
 struct BoardCell {
     CellType type = NONE;
+    std::string sprite;
+    bool raised = false;
 };
 
 class Board {
@@ -26,12 +28,15 @@ class Board {
         int GetHeight() const;
 
         // implement board cell
-        void SetCell(GridPosition position, CellType type);
+        void SetCell(GridPosition position, CellType type, const std::string& sprite = {}, bool raised = false);
+        bool AddStair(GridPosition lower, GridPosition upper);
+        bool BlocksTerraceCrossing(GridPosition from, GridPosition to) const;
         CellType GetCellType(GridPosition position) const;
         bool IsWalkable(GridPosition position) const;
         bool IsLethal(GridPosition position) const;
         bool IsDoor(GridPosition position) const;
     private:
+        std::vector<std::pair<GridPosition, GridPosition>> stairs;
         int width;
         int height;
 

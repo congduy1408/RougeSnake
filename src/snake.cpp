@@ -214,6 +214,18 @@ void Snake::ReadInput() {
     has_queued_direction = true;
 }
 
+namespace {
+GridPosition StepInDirection(GridPosition position, direction facing) {
+    switch (facing) {
+        case dir_up: --position.y; break;
+        case dir_down: ++position.y; break;
+        case dir_left: --position.x; break;
+        case dir_right: ++position.x; break;
+    }
+    return position;
+}
+}
+
 void Snake::MoveSnake() {
     if (body.empty()) {
         return;
@@ -233,22 +245,7 @@ void Snake::MoveSnake() {
     if (IsUnfolding()|| IsInvicible()) {
         ++unfold_steps; // snake make a valid move, increase unfold_step
     }
-    switch (snake_move) {
-        case dir_up:
-            body.front().position.y -= 1;
-            break;
-        case dir_down:
-            body.front().position.y += 1;
-            break;
-        case dir_left:
-            body.front().position.x -= 1;
-            break;
-        case dir_right:
-            body.front().position.x += 1;
-            break;
-        default:
-            break;
-    }
+    body.front().position = StepInDirection(body.front().position, snake_move);
     body.front().cur_dir = snake_move;
 }
 
@@ -322,7 +319,8 @@ void Snake::FixedUpdateAnimation(float delta_time) {
     }
 }
 
-bool Snake::UpdateMovement(float delta_time) {
+bool Snake::UpdateMovement(float delta_time, const Board* board) {
+    if (body.empty()) return false;
     movement_elapsed += delta_time;
 
     if (movement_elapsed < movement_interval) {
@@ -330,6 +328,22 @@ bool Snake::UpdateMovement(float delta_time) {
     }
 
     movement_elapsed -= movement_interval;
+
+    const auto next_direction = has_queued_direction ? queued_direction : snake_move;
+    if (board) {
+        const auto from = body.front().position;
+        const auto to = StepInDirection(from, next_direction);
+        const auto cell = board->GetCellType(to);
+        if (cell == WALL || cell == ENTRANCE || board->BlocksTerraceCrossing(from, to)) {
+            has_queued_direction = false;
+            constexpr float collision_stun = 0.5f;
+            for (auto& soldier : body) {
+                soldier.stun_remaining = std::max(soldier.stun_remaining, collision_stun);
+                soldier.CancelAttack();
+            }
+            return false;
+        }
+    }
 
     if (has_queued_direction) {
         snake_move = queued_direction;

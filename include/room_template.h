@@ -7,6 +7,7 @@ struct RoomCellData {
     std::string required_letters;
     std::string destination;
     std::string label;
+    std::string sprite;
 };
 
 struct RoomLayer {
@@ -21,6 +22,7 @@ class RoomTemplate {
     int height = 0;
     bool boss_arena = false;
     std::vector<RoomLayer> layers;
+    std::vector<std::pair<GridPosition, GridPosition>> stairs;
 
     public:
         const std::string& GetName() const;
@@ -28,6 +30,7 @@ class RoomTemplate {
         int GetHeight() const;
         bool IsBossArena() const { return boss_arena; }
         const std::vector<RoomLayer>& GetLayers()const;
+        const auto& GetStairs() const { return stairs; }
         bool LoadFromFile(const std::string& path);
 };
 

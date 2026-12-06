@@ -13,34 +13,39 @@
   "tiles": [
     {
       "name": "ground",
-      "ratio": 100,
-      "color": "#ae8a5e"
+      "color": "#ae8a5e",
+      "ratio": 100
     },
     {
       "name": "wall",
-      "ratio": 100,
-      "color": "#555555"
+      "color": "#555555",
+      "ratio": 100
     },
     {
       "name": "gap",
-      "ratio": 100,
-      "color": "#151515"
+      "color": "#151515",
+      "ratio": 100
     },
     {
       "name": "enemy",
-      "ratio": 100,
-      "color": "#ff2600"
+      "color": "#ff2600",
+      "ratio": 100
     },
     {
       "name": "item",
-      "ratio": 100,
-      "color": "#ffcc00"
+      "color": "#ffcc00",
+      "ratio": 100
+    },
+    {
+      "name": "raised_ground",
+      "color": "#d3ad72",
+      "ratio": 100
     }
   ],
   "layers": [
     {
-      "index": 0,
       "name": "Layer 0",
+      "index": 0,
       "visible": true,
       "cells": [
         {
@@ -724,82 +729,82 @@
           "y": 29
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 3,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 4,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 5,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 6,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 7,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 8,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 9,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 10,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 11,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 12,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 13,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 14,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 15,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 16,
           "y": 1
         },
@@ -809,102 +814,102 @@
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 23,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 24,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 25,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 26,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 27,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 28,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 29,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 30,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 31,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 32,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 33,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 34,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 35,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 36,
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 1
         },
@@ -914,32 +919,32 @@
           "y": 1
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 3,
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 4,
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 5,
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 6,
           "y": 2
         },
@@ -1064,37 +1069,37 @@
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 31,
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 32,
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 33,
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 34,
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 35,
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 36,
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 2
         },
@@ -1104,22 +1109,22 @@
           "y": 2
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 3
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 3
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 3,
           "y": 3
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 4,
           "y": 3
         },
@@ -1264,27 +1269,27 @@
           "y": 3
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 33,
           "y": 3
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 34,
           "y": 3
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 35,
           "y": 3
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 36,
           "y": 3
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 3
         },
@@ -1294,17 +1299,17 @@
           "y": 3
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 4
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 4
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 3,
           "y": 4
         },
@@ -1464,17 +1469,17 @@
           "y": 4
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 35,
           "y": 4
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 36,
           "y": 4
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 4
         },
@@ -1484,12 +1489,12 @@
           "y": 4
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 5
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 5
         },
@@ -1659,12 +1664,12 @@
           "y": 5
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 36,
           "y": 5
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 5
         },
@@ -1674,12 +1679,12 @@
           "y": 5
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 6
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 6
         },
@@ -1854,7 +1859,7 @@
           "y": 6
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 6
         },
@@ -1864,7 +1869,7 @@
           "y": 6
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 7
         },
@@ -2044,7 +2049,7 @@
           "y": 7
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 7
         },
@@ -2054,7 +2059,7 @@
           "y": 7
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 8
         },
@@ -2244,7 +2249,7 @@
           "y": 8
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 9
         },
@@ -2434,7 +2439,7 @@
           "y": 9
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 10
         },
@@ -2509,37 +2514,37 @@
           "y": 10
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 16,
           "y": 10
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 17,
           "y": 10
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 10
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 10
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 10
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 10
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 10
         },
@@ -2624,7 +2629,7 @@
           "y": 10
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 11
         },
@@ -2694,47 +2699,47 @@
           "y": 11
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 15,
           "y": 11
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 16,
           "y": 11
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 17,
           "y": 11
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 11
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 11
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 11
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 11
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 11
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 23,
           "y": 11
         },
@@ -2814,7 +2819,7 @@
           "y": 11
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 12
         },
@@ -2879,57 +2884,57 @@
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 14,
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 15,
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 16,
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 17,
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 23,
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 24,
           "y": 12
         },
@@ -3004,7 +3009,7 @@
           "y": 12
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 13
         },
@@ -3069,57 +3074,57 @@
           "y": 13
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 14,
           "y": 13
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 15,
           "y": 13
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 16,
           "y": 13
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 17,
           "y": 13
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 13
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 13
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 13
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 13
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 13
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 23,
           "y": 13
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 24,
           "y": 13
         },
@@ -3259,57 +3264,57 @@
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 14,
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 15,
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 16,
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 17,
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 23,
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 24,
           "y": 14
         },
@@ -3384,7 +3389,7 @@
           "y": 14
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 15
         },
@@ -3449,57 +3454,57 @@
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 14,
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 15,
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 16,
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 17,
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 23,
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 24,
           "y": 15
         },
@@ -3574,7 +3579,7 @@
           "y": 15
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 16
         },
@@ -3639,57 +3644,57 @@
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 14,
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 15,
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 16,
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 17,
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 23,
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 24,
           "y": 16
         },
@@ -3764,7 +3769,7 @@
           "y": 16
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 17
         },
@@ -3829,57 +3834,57 @@
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 14,
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 15,
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 16,
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 17,
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 23,
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 24,
           "y": 17
         },
@@ -3954,7 +3959,7 @@
           "y": 17
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 18
         },
@@ -4024,47 +4029,47 @@
           "y": 18
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 15,
           "y": 18
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 16,
           "y": 18
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 17,
           "y": 18
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 18
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 18
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 18
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 18
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 18
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 23,
           "y": 18
         },
@@ -4144,7 +4149,7 @@
           "y": 18
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 19
         },
@@ -4219,37 +4224,37 @@
           "y": 19
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 16,
           "y": 19
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 17,
           "y": 19
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 19
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 19
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 19
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 19
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 19
         },
@@ -4334,7 +4339,7 @@
           "y": 19
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 20
         },
@@ -4524,12 +4529,12 @@
           "y": 20
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 21
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 21
         },
@@ -4714,12 +4719,12 @@
           "y": 21
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 22
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 22
         },
@@ -4904,17 +4909,17 @@
           "y": 22
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 23
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 23
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 3,
           "y": 23
         },
@@ -5094,17 +5099,17 @@
           "y": 23
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 24
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 24
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 3,
           "y": 24
         },
@@ -5274,7 +5279,7 @@
           "y": 24
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 24
         },
@@ -5284,22 +5289,22 @@
           "y": 24
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 25
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 25
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 3,
           "y": 25
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 4,
           "y": 25
         },
@@ -5459,12 +5464,12 @@
           "y": 25
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 36,
           "y": 25
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 25
         },
@@ -5474,32 +5479,32 @@
           "y": 25
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 26
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 26
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 3,
           "y": 26
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 4,
           "y": 26
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 5,
           "y": 26
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 6,
           "y": 26
         },
@@ -5644,17 +5649,17 @@
           "y": 26
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 35,
           "y": 26
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 36,
           "y": 26
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 26
         },
@@ -5664,42 +5669,42 @@
           "y": 26
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 3,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 4,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 5,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 6,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 7,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 8,
           "y": 27
         },
@@ -5794,57 +5799,57 @@
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 27,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 28,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 29,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 30,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 31,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 32,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 33,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 34,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 35,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 36,
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 27
         },
@@ -5854,77 +5859,77 @@
           "y": 27
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 1,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 2,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 3,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 4,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 5,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 6,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 7,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 8,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 9,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 10,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 11,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 12,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 13,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 14,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 15,
           "y": 28
         },
@@ -5934,107 +5939,107 @@
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 17,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 18,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 19,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 20,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 21,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 22,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 23,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 24,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 25,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 26,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 27,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 28,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 29,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 30,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 31,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 32,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 33,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 34,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 35,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 36,
           "y": 28
         },
         {
-          "name": "ground",
+          "name": "gap",
           "x": 37,
           "y": 28
         },
@@ -6045,5 +6050,6 @@
         }
       ]
     }
-  ]
+  ],
+  "stairs": []
 }

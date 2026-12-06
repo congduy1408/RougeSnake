@@ -197,7 +197,7 @@ bool Enemy::FindNearestSoldier(const Board& board,const Snake& snake,const std::
 bool Enemy::SafeStep(const Board& board,const Snake& snake,const std::vector<Soldier>& waiting,
                      const std::vector<GridPosition>& occupied,GridPosition cell) const {
     if ((!InPatrol(cell) && (InPatrol(position) || Distance(cell,home_position)>=Distance(position,home_position))) ||
-        !board.IsWalkable(cell) || board.IsLethal(cell) ||
+        !board.IsWalkable(cell) || board.IsLethal(cell) || board.BlocksTerraceCrossing(position, cell) ||
         std::find(occupied.begin(),occupied.end(),cell)!=occupied.end()) return false;
     const auto at=[&](const Soldier& s){return s.hp>0 && s.position==cell;};
     return !std::any_of(snake.body.begin(),snake.body.end(),at) && !std::any_of(waiting.begin(),waiting.end(),at);
@@ -371,8 +371,14 @@ EnemyAction Enemy::UpdateHound(const Board& board, const Snake& snake, const std
         GridPosition from = position;
         for (int step = 0; step < limit; ++step) {
             const GridPosition next{from.x + direction.x, from.y + direction.y};
-            if (blocked(next) || (direction.x && direction.y &&
-                (blocked({next.x, from.y}) || blocked({from.x, next.y})))) break;
+            if (blocked(next) || board.BlocksTerraceCrossing(from, next)) break;
+            if (direction.x && direction.y) {
+                const GridPosition across{next.x, from.y};
+                const GridPosition down{from.x, next.y};
+                if (blocked(across) || blocked(down) ||
+                    board.BlocksTerraceCrossing(from, across) || board.BlocksTerraceCrossing(across, next) ||
+                    board.BlocksTerraceCrossing(from, down) || board.BlocksTerraceCrossing(down, next)) break;
+            }
             path.push_back(next);
             if (soldier_at(next)) break;
             from = next;

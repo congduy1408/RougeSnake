@@ -7,6 +7,7 @@ Board::Board(int board_width, int board_height)
     }
 
 void Board::Initialize(int init_width, int init_height) {
+    stairs.clear();
     width = init_width;
     height = init_height;
     cells = std::vector<std::vector<BoardCell>> (width, std::vector<BoardCell>(height));
@@ -16,52 +17,116 @@ void Board::Reset() {
     Initialize(cellcount_width, cellcount_height);
 }
 
+namespace {
+enum class WallArt { Fallback, Left, Right, BottomLeft, BottomRight, Top };
+
+WallArt WallSprite(const Board& board, GridPosition pos, const std::string& key) {
+    if (key == "wall_edge_w" || key == "wall_corner_nw") return WallArt::Left;
+    if (key == "wall_edge_e" || key == "wall_corner_ne") return WallArt::Right;
+    if (key == "wall_corner_sw") return WallArt::BottomLeft;
+    if (key == "wall_corner_se") return WallArt::BottomRight;
+    if (key == "wall_edge_n") return WallArt::Top;
+
+    // Infer the room perimeter for older maps and thin wall strips exported by Room Maker.
+    const bool left = pos.x == 0;
+    const bool right = pos.x == board.GetWidth() - 1;
+    const bool top = pos.y == 0;
+    const bool bottom = pos.y == board.GetHeight() - 1;
+    if (bottom && left) return WallArt::BottomLeft;
+    if (bottom && right) return WallArt::BottomRight;
+    if (left) return WallArt::Left;
+    if (right) return WallArt::Right;
+    if (top) return WallArt::Top;
+    if (!key.empty()) return WallArt::Fallback;
+
+    const bool north = board.GetCellType({pos.x, pos.y - 1}) != WALL;
+    const bool south = board.GetCellType({pos.x, pos.y + 1}) != WALL;
+    const bool west = board.GetCellType({pos.x - 1, pos.y}) != WALL;
+    const bool east = board.GetCellType({pos.x + 1, pos.y}) != WALL;
+    if (west && !east && !(north && south)) return south ? WallArt::BottomLeft : WallArt::Left;
+    if (east && !west && !(north && south)) return south ? WallArt::BottomRight : WallArt::Right;
+    if (north && !south && !east && !west) return WallArt::Top;
+    return WallArt::Fallback;
+}
+
+bool AlternateTile(int x, int y) {
+    // A coordinate hash varies the tiles without flicker or changing gameplay's RNG.
+    unsigned hash = static_cast<unsigned>(x) * 0x9e3779b9u ^ static_cast<unsigned>(y) * 0x85ebca6bu;
+    hash ^= hash >> 16;
+    hash *= 0x7feb352du;
+    return ((hash ^ (hash >> 15)) & 1u) != 0;
+}
+void DrawTerrace(Texture2D texture, const std::string& key, Rectangle destination, bool alternate) {
+    constexpr float size = 16;
+    Rectangle source{48, alternate ? 16.0f : 0.0f, size, size};
+    float rotation = 0;
+    const auto direction = key.substr(key.find_last_of('_') + 1);
+    if (key.compare(0, 15, "terrace_corner_") == 0) {
+        source = {32, 0, size, size}; // Authored northwest.
+        if (direction == "ne") rotation = 90;
+        else if (direction == "se") rotation = 180;
+        else if (direction == "sw") rotation = 270;
+    } else if (key.compare(0, 13, "terrace_edge_") == 0) {
+        source = {32, 16, size, size}; // Authored west.
+        const char edge = key[13];
+        if (edge == 'n') rotation = 90;
+        else if (edge == 'e') rotation = 180;
+        else if (edge == 's') rotation = 270;
+    } else if (key.compare(0, 14, "terrace_stair_") == 0) {
+        source = {32, 32, size, size}; // Authored north.
+        const char edge = key[14];
+        if (edge == 'e') rotation = 90;
+        else if (edge == 's') rotation = 180;
+        else if (edge == 'w') rotation = 270;
+    }
+    const Vector2 origin{destination.width / 2, destination.height / 2};
+    destination.x += origin.x;
+    destination.y += origin.y;
+    DrawTexturePro(texture, source, destination, origin, rotation, WHITE);
+}
+
+}
+
 void Board::Draw(const GameTextures& textures) {
-    // for (const Brick& wall : walls)
-    // {
-    //     wall.Draw();
-    // }
-    Texture2D sprite = textures.GetTexture();
-    for(int x=0; x< cells.size(); x++) {
-        for (int y=0; y <cells[x].size(); y++) {
-            Rectangle draw_rect;
-            switch (cells[x][y].type) {
+    constexpr float tile_size = 16.0f;
+    for (int x = 0; x < width; ++x) {
+        for (int y = 0; y < height; ++y) {
+            const auto& cell = cells[x][y];
+            const Texture2D* texture = &textures.GetTexture();
+            Rectangle source{};
+            switch (cell.type) {
                 case GROUND:
-                    draw_rect = textures.GetSpriteRect(SpriteID::GROUND);
+                    texture = &textures.GetMapTexture();
+                    source = {16, AlternateTile(x, y) ? 32.0f : 16.0f, tile_size, tile_size};
                     break;
-                case WALL:
-                    draw_rect = textures.GetSpriteRect(SpriteID::WALL);
+                case WALL: {
+                    const auto art = WallSprite(*this, {x, y}, cell.sprite);
+                    if (art == WallArt::Fallback) {
+                        source = textures.GetSpriteRect(SpriteID::WALL);
+                        break;
+                    }
+                    texture = &textures.GetMapTexture();
+                    const bool flipped = art == WallArt::Right || art == WallArt::BottomRight;
+                    const bool bottom = art == WallArt::BottomLeft || art == WallArt::BottomRight;
+                    const float row = bottom ? 32.0f : (AlternateTile(x, y) ? 16.0f : 0.0f);
+                    source = art == WallArt::Top
+                        ? Rectangle{16, 0, tile_size, tile_size}
+                        : Rectangle{0, row, flipped ? -tile_size : tile_size, tile_size};
                     break;
-                case GAP:
-                    draw_rect = textures.GetSpriteRect(SpriteID::GAP);
-                    break;
-                case ENTRANCE:
-                    draw_rect = textures.GetSpriteRect(SpriteID::ENTRANCE);
-                    break;
-                case DOOR:
-                    draw_rect = textures.GetSpriteRect(SpriteID::DOOR);
-                    break;
-                case NONE:
-                    continue;
+                }
+                case GAP: source = textures.GetSpriteRect(SpriteID::GAP); break;
+                case ENTRANCE: source = textures.GetSpriteRect(SpriteID::ENTRANCE); break;
+                case DOOR: source = textures.GetSpriteRect(SpriteID::DOOR); break;
+                case NONE: continue;
             }
-            Rectangle draw_dest = {
-                static_cast<float> (x*cellsize), 
-                static_cast<float> (y*cellsize),
-                static_cast<float> (cellsize),
-                static_cast<float> (cellsize)};
-            Vector2 origin = {0, 0};
-            float rotation = 0;
-            DrawTexturePro(
-                sprite,
-                draw_rect,
-                draw_dest,
-                origin,
-                rotation,
-                WHITE
-            );
+            const Rectangle destination = {float(x * cellsize), float(y * cellsize),
+                                           float(cellsize), float(cellsize)};
+            DrawTexturePro(*texture, source, destination, {}, 0, WHITE);
+            if (cell.type == GROUND && cell.sprite.compare(0, 8, "terrace_") == 0) {
+                DrawTerrace(*texture, cell.sprite, destination, AlternateTile(x, y));
+            }
         }
     }
-
 }
 
 bool Board::IsInside(GridPosition position) const {
@@ -79,13 +144,31 @@ int Board::GetWidth() const {
     return width;
 }
 
-void Board::SetCell(GridPosition position, CellType type) {
+void Board::SetCell(GridPosition position, CellType type, const std::string& sprite, bool raised) {
     if (!IsInside(position)) {
         return;
     }
     if (cells[position.x][position.y].type == ENTRANCE) return;
     if (cells[position.x][position.y].type == DOOR) return;
-    cells[position.x][position.y].type = type;
+    cells[position.x][position.y] = {type, sprite, raised};
+}
+
+bool Board::AddStair(GridPosition lower, GridPosition upper) {
+    if (GetCellType(lower) != GROUND || GetCellType(upper) != GROUND ||
+        cells[lower.x][lower.y].raised || !cells[upper.x][upper.y].raised ||
+        std::abs(lower.x - upper.x) + std::abs(lower.y - upper.y) != 1) return false;
+    stairs.emplace_back(lower, upper);
+    return true;
+}
+
+bool Board::BlocksTerraceCrossing(GridPosition from, GridPosition to) const {
+    const auto is_floor = [](CellType type) { return type == GROUND || type == DOOR; };
+    if (!is_floor(GetCellType(from)) || !is_floor(GetCellType(to))) return false;
+    if (cells[from.x][from.y].raised == cells[to.x][to.y].raised) return false;
+    return std::none_of(stairs.begin(), stairs.end(), [&](const auto& stair) {
+        return (stair.first == from && stair.second == to) ||
+               (stair.first == to && stair.second == from);
+    });
 }
 
 CellType Board::GetCellType(GridPosition position) const {

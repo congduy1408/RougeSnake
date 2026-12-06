@@ -15,7 +15,9 @@ bool Room::Load(const RoomTemplate& _template, Board& _board) {
             bool get_result = TryGetCellType(cell.name, type);
             // get cell position
             if (get_result) {
-                _board.SetCell(cell.position, type);
+                const auto sprite = cell.name == "raised_ground" && cell.sprite.empty()
+                    ? "terrace_center" : cell.sprite;
+                _board.SetCell(cell.position, type, sprite, cell.name == "raised_ground");
                 if (type == ENTRANCE) {
                     entrance = cell.position;
                     if (GetDoorSide(cell.position) == DoorSide::INVALID) return false;
@@ -46,6 +48,12 @@ bool Room::Load(const RoomTemplate& _template, Board& _board) {
         }
         _board.SetCell(marker.position, GROUND);
     }
+    for (const auto& stair : _template.GetStairs()) {
+        if (!_board.AddStair(stair.first, stair.second)) {
+            TraceLog(LOG_ERROR, "Stair must connect adjacent flat and raised ground");
+            return false;
+        }
+    }
     return true;
 }
 
@@ -54,7 +62,7 @@ bool Room::TryGetCellType(std::string cell_name, CellType& output_type) {
         output_type = WALL;
         return true;
     }
-    else if (cell_name == "ground") {
+    else if (cell_name == "ground" || cell_name == "raised_ground") {
         output_type = GROUND;
         return true;
     }

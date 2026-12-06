@@ -65,8 +65,8 @@ int main()
             frame_time = std::min(frame_time, 0.25);
             accumulated_time += frame_time;
             
-            if ((game.state.currentScreen == MAIN_MENU && IsKeyPressed(KEY_ESCAPE)) ||
-                (game.state.currentScreen == GAMEOVER && IsKeyPressed(KEY_ENTER))) break;
+            if ((game.state.currentScreen == MAIN_MENU || game.state.currentScreen == GAMEOVER) &&
+                IsKeyPressed(KEY_ESCAPE)) break;
             game.ReadInput();
             if (game.state.currentScreen == STAGE) {
                 test.ModifySnakeHp(game.spawn_snake, 2, game.detached_soldiers);

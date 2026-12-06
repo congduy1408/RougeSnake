@@ -22,12 +22,14 @@ class GameTextures {
         void UnLoadAll();
 
         const Texture2D& GetTexture() const;
+        const Texture2D& GetMapTexture() const { return map_texture; }
         Rectangle GetSpriteRect(SpriteID id) const;
         void DrawSoldier(const Soldier& soldier, Color tint, double elapsed, bool moving) const;
     private:
         void DrawRangedSoldier(const Soldier& soldier, Color tint, double elapsed, bool moving) const;
         void DrawSwordsman(const Soldier& soldier, Color tint, double elapsed, bool moving) const;
         Texture2D gametexture{};
+        Texture2D map_texture{};
         Texture2D archer_sheet{};
         Texture2D mage_sheet{};
         Texture2D swordsman_sheet{};

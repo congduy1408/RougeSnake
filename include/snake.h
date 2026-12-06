@@ -32,7 +32,7 @@ class Snake {
         std::size_t GetFollowerCount() const;
 
         // void Update();
-        bool UpdateMovement(float delta_time);
+        bool UpdateMovement(float delta_time, const Board* board = nullptr);
         void FixedUpdateAnimation(float delta_time);
         void SetMovementInterval(float interval);
         GridPosition GetHeadPosition() const;

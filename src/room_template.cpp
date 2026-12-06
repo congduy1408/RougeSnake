@@ -61,6 +61,7 @@ bool RoomTemplate::LoadFromFile(const std::string& path) {
                 cell.required_letters = cellJson.value("required_letters", std::string{});
                 cell.destination = cellJson.value("destination", std::string{});
                 cell.label = cellJson.value("label", std::string{});
+                cell.sprite = cellJson.value("sprite", std::string{});
                 layer.cells.push_back(cell);
             }
             tmp_layers.push_back(layer);
@@ -70,6 +71,20 @@ bool RoomTemplate::LoadFromFile(const std::string& path) {
             << tmp_width << ":" << tmp_height << std::endl;
             return false;
         }
+        std::vector<std::pair<GridPosition, GridPosition>> tmp_stairs;
+        if (data.contains("stairs")) {
+            const auto& stair_list = data.at("stairs");
+            if (!stair_list.is_array()) return false;
+            for (const auto& stair : stair_list) {
+                const auto& lower = stair.at("lower");
+                const auto& upper = stair.at("upper");
+                tmp_stairs.push_back({
+                    {lower.at("x").get<int>(), lower.at("y").get<int>()},
+                    {upper.at("x").get<int>(), upper.at("y").get<int>()}
+                });
+            }
+        }
+        stairs = std::move(tmp_stairs);
         boss_arena = tmp_boss_arena;
         name = tmp_name;
         width = tmp_width;

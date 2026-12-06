@@ -38,7 +38,7 @@ Rectangle MenuButton() {
 }
 
 bool MenuButtonPressed() {
-    return IsKeyPressed(KEY_SPACE) ||
+    return IsKeyPressed(KEY_ENTER) ||
         (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
          CheckCollisionPointRec(GetMousePosition(), MenuButton()));
 }
@@ -86,8 +86,8 @@ void DrawMenuScreen(bool defeated, bool restart_failed) {
     DrawRectangleRec(button, hovered ? menu_accent : Fade(menu_accent, 0.85f));
     CenterMenuText(defeated ? "RETRY EXPEDITION" : "START EXPEDITION", 342, 18, menu_background);
     CenterMenuText(restart_failed ? "Restart failed. Check room files and try again." :
-                   (defeated ? "SPACE or click to retry   /   ENTER to quit" :
-                               "SPACE or click to begin   /   ESC to quit"), 391, 12,
+                   (defeated ? "ENTER or click to retry   /   ESC to quit" :
+                               "ENTER or click to begin   /   ESC to quit"), 391, 12,
                    restart_failed ? ORANGE : menu_muted);
 }
 }
@@ -695,7 +695,7 @@ void game::ReadInput() {
                 selected_soldier = 0;
                 soldier_actions = confirm_detach = false;
             } else {
-                if (!MovementLocked()) spawn_snake.ReadInput();
+                spawn_snake.ReadInput();
                 if (IsKeyPressed(KEY_A)) inventory.Cycle(-1);
                 if (IsKeyPressed(KEY_D)) inventory.Cycle(1);
                 if (IsKeyPressed(KEY_SPACE) && !spawn_snake.IsDead() &&
@@ -756,7 +756,7 @@ void game::FixUpdate(float interval) {
     const bool movement_locked = MovementLocked();
     // Capture the lock before ticking, so the expiry tick cannot move early.
     UpdateSoldierStatuses(interval);
-    bool snake_moved = !movement_locked && spawn_snake.UpdateMovement(interval);
+    bool snake_moved = !movement_locked && spawn_snake.UpdateMovement(interval, &board);
     spawn_snake.ReduceGhostTime(interval);
     ReduceDetachedGhostTime(interval);
     spawn_snake.FixedUpdateAnimation(interval);

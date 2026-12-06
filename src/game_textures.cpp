@@ -55,6 +55,13 @@ bool GameTextures::LoadAll() {
         return false;
     }
     SetTextureFilter(gametexture, TEXTURE_FILTER_POINT);
+    map_texture = LoadTexture("sprite/maptile.png");
+    if (!IsTextureValid(map_texture) || map_texture.width < 64 || map_texture.height < 48) {
+        TraceLog(LOG_ERROR, "Invalid map atlas: sprite/maptile.png");
+        UnLoadAll();
+        return false;
+    }
+    SetTextureFilter(map_texture, TEXTURE_FILTER_POINT);
     if (!LoadSoldierSheet(archer_sheet, "sprite/archer.png", archer_layout.TotalFrames()) ||
         !LoadSoldierSheet(mage_sheet, "sprite/mage.png", mage_layout.TotalFrames()) ||
         !LoadSoldierSheet(swordsman_sheet, "sprite/swordsman.png", swordsman_total_frames)) {
@@ -66,6 +73,8 @@ bool GameTextures::LoadAll() {
 void GameTextures::UnLoadAll() {
     if (IsTextureValid(gametexture)) UnloadTexture(gametexture);
     gametexture = {};
+    if (IsTextureValid(map_texture)) UnloadTexture(map_texture);
+    map_texture = {};
     if (IsTextureValid(archer_sheet)) UnloadTexture(archer_sheet);
     archer_sheet = {};
     if (IsTextureValid(mage_sheet)) UnloadTexture(mage_sheet);
