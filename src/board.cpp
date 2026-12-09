@@ -18,7 +18,7 @@ void Board::Reset() {
 }
 
 namespace {
-enum class WallArt { Fallback, Left, Right, BottomLeft, BottomRight, Top };
+enum class WallArt { Fallback, Left, Right, BottomLeft, BottomRight, Top, Bottom };
 
 WallArt WallSprite(const Board& board, GridPosition pos, const std::string& key) {
     if (key == "wall_edge_w" || key == "wall_corner_nw") return WallArt::Left;
@@ -26,6 +26,7 @@ WallArt WallSprite(const Board& board, GridPosition pos, const std::string& key)
     if (key == "wall_corner_sw") return WallArt::BottomLeft;
     if (key == "wall_corner_se") return WallArt::BottomRight;
     if (key == "wall_edge_n") return WallArt::Top;
+    if (key == "wall_edge_s") return WallArt::Bottom;
 
     // Infer the room perimeter for older maps and thin wall strips exported by Room Maker.
     const bool left = pos.x == 0;
@@ -34,6 +35,7 @@ WallArt WallSprite(const Board& board, GridPosition pos, const std::string& key)
     const bool bottom = pos.y == board.GetHeight() - 1;
     if (bottom && left) return WallArt::BottomLeft;
     if (bottom && right) return WallArt::BottomRight;
+    if (bottom) return WallArt::Bottom;
     if (left) return WallArt::Left;
     if (right) return WallArt::Right;
     if (top) return WallArt::Top;
@@ -46,6 +48,7 @@ WallArt WallSprite(const Board& board, GridPosition pos, const std::string& key)
     if (west && !east && !(north && south)) return south ? WallArt::BottomLeft : WallArt::Left;
     if (east && !west && !(north && south)) return south ? WallArt::BottomRight : WallArt::Right;
     if (north && !south && !east && !west) return WallArt::Top;
+    if (south && !north && !east && !west) return WallArt::Bottom;
     return WallArt::Fallback;
 }
 
@@ -94,6 +97,7 @@ void Board::Draw(const GameTextures& textures) {
             const auto& cell = cells[x][y];
             const Texture2D* texture = &textures.GetTexture();
             Rectangle source{};
+            float rotation = 0;
             switch (cell.type) {
                 case GROUND:
                     texture = &textures.GetMapTexture();
@@ -106,6 +110,11 @@ void Board::Draw(const GameTextures& textures) {
                         break;
                     }
                     texture = &textures.GetMapTexture();
+                    if (art == WallArt::Bottom) {
+                        source = {0, 16, tile_size, tile_size};
+                        rotation = 270; // Rotate the west edge to face south.
+                        break;
+                    }
                     const bool flipped = art == WallArt::Right || art == WallArt::BottomRight;
                     const bool bottom = art == WallArt::BottomLeft || art == WallArt::BottomRight;
                     const float row = bottom ? 32.0f : (AlternateTile(x, y) ? 16.0f : 0.0f);
@@ -121,7 +130,14 @@ void Board::Draw(const GameTextures& textures) {
             }
             const Rectangle destination = {float(x * cellsize), float(y * cellsize),
                                            float(cellsize), float(cellsize)};
-            DrawTexturePro(*texture, source, destination, {}, 0, WHITE);
+            if (rotation != 0) {
+                const Vector2 center{destination.width / 2, destination.height / 2};
+                const Rectangle rotated_destination{destination.x + center.x, destination.y + center.y,
+                                                    destination.width, destination.height};
+                DrawTexturePro(*texture, source, rotated_destination, center, rotation, WHITE);
+            } else {
+                DrawTexturePro(*texture, source, destination, {}, 0, WHITE);
+            }
             if (cell.type == GROUND && cell.sprite.compare(0, 8, "terrace_") == 0) {
                 DrawTerrace(*texture, cell.sprite, destination, AlternateTile(x, y));
             }
