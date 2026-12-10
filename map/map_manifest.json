@@ -3,7 +3,8 @@
   "normal": {
     "room_left": [
       "map/normal/testmap_left.json",
-      "map/normal/testmap_left_gap.json"
+      "map/normal/testmap_left_gap.json",
+      "map/normal/testmap_left_raise.json"
     ],
     "room_right": [
       "map/normal/testmap_right.json"

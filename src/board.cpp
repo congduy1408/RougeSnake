@@ -138,8 +138,26 @@ void Board::Draw(const GameTextures& textures) {
             } else {
                 DrawTexturePro(*texture, source, destination, {}, 0, WHITE);
             }
-            if (cell.type == GROUND && cell.sprite.compare(0, 8, "terrace_") == 0) {
-                DrawTerrace(*texture, cell.sprite, destination, AlternateTile(x, y));
+            if (cell.type == GROUND && cell.elevation > 0) {
+                // Older rooms exported edges on both sides of a height change.
+                // Only the higher tile owns the cliff face.
+                std::string key = cell.sprite;
+                if (key.compare(0, 14, "terrace_stair_") != 0) {
+                    const auto drops = [&](GridPosition neighbor) {
+                        return !IsInside(neighbor) ||
+                            cells[neighbor.x][neighbor.y].elevation < cell.elevation;
+                    };
+                    std::string sides;
+                    if (drops({x, y - 1})) sides += 'n';
+                    if (drops({x, y + 1})) sides += 's';
+                    if (drops({x + 1, y})) sides += 'e';
+                    if (drops({x - 1, y})) sides += 'w';
+                    if (sides.empty()) key = "terrace_center";
+                    else if (sides == "ne" || sides == "nw" || sides == "se" || sides == "sw")
+                        key = "terrace_corner_" + sides;
+                    else key = "terrace_edge_" + sides;
+                }
+                DrawTerrace(*texture, key, destination, AlternateTile(x, y));
             }
         }
     }
@@ -160,18 +178,18 @@ int Board::GetWidth() const {
     return width;
 }
 
-void Board::SetCell(GridPosition position, CellType type, const std::string& sprite, bool raised) {
+void Board::SetCell(GridPosition position, CellType type, const std::string& sprite, int elevation) {
     if (!IsInside(position)) {
         return;
     }
     if (cells[position.x][position.y].type == ENTRANCE) return;
     if (cells[position.x][position.y].type == DOOR) return;
-    cells[position.x][position.y] = {type, sprite, raised};
+    cells[position.x][position.y] = {type, sprite, elevation};
 }
 
 bool Board::AddStair(GridPosition lower, GridPosition upper) {
     if (GetCellType(lower) != GROUND || GetCellType(upper) != GROUND ||
-        cells[lower.x][lower.y].raised || !cells[upper.x][upper.y].raised ||
+        cells[upper.x][upper.y].elevation - 1 != cells[lower.x][lower.y].elevation ||
         std::abs(lower.x - upper.x) + std::abs(lower.y - upper.y) != 1) return false;
     stairs.emplace_back(lower, upper);
     return true;
@@ -180,7 +198,7 @@ bool Board::AddStair(GridPosition lower, GridPosition upper) {
 bool Board::BlocksTerraceCrossing(GridPosition from, GridPosition to) const {
     const auto is_floor = [](CellType type) { return type == GROUND || type == DOOR; };
     if (!is_floor(GetCellType(from)) || !is_floor(GetCellType(to))) return false;
-    if (cells[from.x][from.y].raised == cells[to.x][to.y].raised) return false;
+    if (cells[from.x][from.y].elevation == cells[to.x][to.y].elevation) return false;
     return std::none_of(stairs.begin(), stairs.end(), [&](const auto& stair) {
         return (stair.first == from && stair.second == to) ||
                (stair.first == to && stair.second == from);

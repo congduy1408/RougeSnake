@@ -17,7 +17,7 @@ bool Room::Load(const RoomTemplate& _template, Board& _board) {
             if (get_result) {
                 const auto sprite = cell.name == "raised_ground" && cell.sprite.empty()
                     ? "terrace_center" : cell.sprite;
-                _board.SetCell(cell.position, type, sprite, cell.name == "raised_ground");
+                _board.SetCell(cell.position, type, sprite, cell.elevation);
                 if (type == ENTRANCE) {
                     entrance = cell.position;
                     if (GetDoorSide(cell.position) == DoorSide::INVALID) return false;
@@ -50,7 +50,7 @@ bool Room::Load(const RoomTemplate& _template, Board& _board) {
     }
     for (const auto& stair : _template.GetStairs()) {
         if (!_board.AddStair(stair.first, stair.second)) {
-            TraceLog(LOG_ERROR, "Stair must connect adjacent flat and raised ground");
+            TraceLog(LOG_ERROR, "Stair must connect adjacent floor tiles one level apart");
             return false;
         }
     }

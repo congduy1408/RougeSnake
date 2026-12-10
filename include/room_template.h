@@ -8,6 +8,7 @@ struct RoomCellData {
     std::string destination;
     std::string label;
     std::string sprite;
+    int elevation = 0;
 };
 
 struct RoomLayer {

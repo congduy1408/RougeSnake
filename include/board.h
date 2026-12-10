@@ -14,7 +14,7 @@ enum CellType {
 struct BoardCell {
     CellType type = NONE;
     std::string sprite;
-    bool raised = false;
+    int elevation = 0;
 };
 
 class Board {
@@ -28,7 +28,7 @@ class Board {
         int GetHeight() const;
 
         // implement board cell
-        void SetCell(GridPosition position, CellType type, const std::string& sprite = {}, bool raised = false);
+        void SetCell(GridPosition position, CellType type, const std::string& sprite = {}, int elevation = 0);
         bool AddStair(GridPosition lower, GridPosition upper);
         bool BlocksTerraceCrossing(GridPosition from, GridPosition to) const;
         CellType GetCellType(GridPosition position) const;

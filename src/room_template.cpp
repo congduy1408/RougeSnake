@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "include/room_template.h"
 #include <fstream>
 #include <cmath>
@@ -62,6 +63,13 @@ bool RoomTemplate::LoadFromFile(const std::string& path) {
                 cell.destination = cellJson.value("destination", std::string{});
                 cell.label = cellJson.value("label", std::string{});
                 cell.sprite = cellJson.value("sprite", std::string{});
+                if (cell.name == "raised_ground") {
+                    if (cellJson.contains("elevation") && !cellJson.at("elevation").is_number_integer())
+                        return false;
+                    const auto elevation = cellJson.value("elevation", std::int64_t{1});
+                    if (elevation < 1 || elevation > 65535) return false;
+                    cell.elevation = static_cast<int>(elevation);
+                }
                 layer.cells.push_back(cell);
             }
             tmp_layers.push_back(layer);
