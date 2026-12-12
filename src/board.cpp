@@ -123,7 +123,10 @@ void Board::Draw(const GameTextures& textures) {
                         : Rectangle{0, row, flipped ? -tile_size : tile_size, tile_size};
                     break;
                 }
-                case GAP: source = textures.GetSpriteRect(SpriteID::GAP); break;
+                case GAP:
+                    texture = &textures.GetMapTexture();
+                    source = {48, 32, tile_size, tile_size};
+                    break;
                 case ENTRANCE: source = textures.GetSpriteRect(SpriteID::ENTRANCE); break;
                 case DOOR: source = textures.GetSpriteRect(SpriteID::DOOR); break;
                 case NONE: continue;
