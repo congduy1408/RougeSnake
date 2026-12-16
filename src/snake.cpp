@@ -32,10 +32,7 @@ void Snake::Reset(Room& room) {
     }
     has_queued_direction = false;
     movement_elapsed = 0.0f;
-    animation_elapsed = 0.0f;
 
-    frame_counter = 0;
-    flip_frame = 1;
 
     body.clear();
 
@@ -85,9 +82,6 @@ void Snake::FaceDirection(direction facing) {
 
 void Snake::EnterAt(GridPosition spawn_pos, direction facing) {
     FaceDirection(facing);
-    animation_elapsed = 0;
-    frame_counter = 0;
-    flip_frame = 1;
     unfold_steps = 0;
     for (auto& node : body) {
         node.CancelAttack();
@@ -97,35 +91,6 @@ void Snake::EnterAt(GridPosition spawn_pos, direction facing) {
     }
 }
 
-void Snake::DrawSnakePart(const Texture2D& texture,Rectangle draw_sprite, Rectangle draw_pos,direction dir, Color tint) {
-    Vector2 origin = {draw_pos.width/2, draw_pos.height/2};
-    float rotation = 0;
-    switch(dir) {
-        case dir_down: 
-            rotation = 90;
-            break;
-        case dir_up:
-            rotation = -90;
-            break;
-        case dir_right:
-            rotation = 0;
-            break;
-        case dir_left:
-            rotation = 180;
-            break;
-        default:
-            break;
-    }
-    DrawTexturePro(
-        texture,
-        draw_sprite,
-        draw_pos,
-        origin,
-        rotation,
-        tint
-    );
-}
-
 void Snake::Draw(const GameTextures& textures, double soldier_animation_elapsed, bool moving) {
 
 
@@ -133,7 +98,7 @@ void Snake::Draw(const GameTextures& textures, double soldier_animation_elapsed,
     for (int i=body.size()-1; i >= 0; i--) {
         const auto& node = body[i];
 
-        if (node.ghost_time > 0.0f && !node.IsPlayingHitAnimation()) {
+        if (node.ghost_time > 0.0f && !node.IsPlayingHitAnimation(i == 0)) {
             constexpr float blink_interval = 0.05f;
             float elapsed =
                 Soldier::initial_ghost_time - node.ghost_time;
@@ -146,18 +111,11 @@ void Snake::Draw(const GameTextures& textures, double soldier_animation_elapsed,
         }
 
         const Color tint = node.hp >= 3 ? WHITE : (node.hp == 2 ? BLUE : RED);
-        if (i > 0) {
+        if (i == 0) {
+            textures.DrawLeader(node, tint, soldier_animation_elapsed, moving);
+        } else {
             textures.DrawSoldier(node, tint, soldier_animation_elapsed, moving);
-            continue;
         }
-
-        const Rectangle destination = {
-            (node.position.x + 0.5f) * cellsize, (node.position.y + 0.5f) * cellsize,
-            float(cellsize), float(cellsize)
-        };
-        Rectangle head_sprite = textures.GetSpriteRect(SpriteID::SNAKE_HEAD);
-        head_sprite.height *= flip_frame;
-        DrawSnakePart(textures.GetTexture(), head_sprite, destination, node.cur_dir, tint);
     }
 }
 
@@ -308,16 +266,6 @@ bool Snake::HasFollowerCapacity() const {
 //         }
 //     }
 // }
-
-void Snake::FixedUpdateAnimation(float delta_time) {
-    animation_elapsed += delta_time;
-
-    if (animation_elapsed >= animation_interval)
-    {
-        animation_elapsed -= animation_interval;
-        flip_frame *= -1;
-    }
-}
 
 bool Snake::UpdateMovement(float delta_time, const Board* board) {
     if (body.empty()) return false;

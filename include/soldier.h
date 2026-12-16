@@ -60,8 +60,8 @@ struct Soldier {
     GridPosition strike_cell;
 
     explicit Soldier(SoldierType type = SoldierType::Basic);
-    bool IsPlayingHitAnimation() const {
-        return stats.attack_style == AttackStyle::Ranged && lost_hp_on_last_hit &&
+    bool IsPlayingHitAnimation(bool is_leader = false) const {
+        return (is_leader || stats.attack_style == AttackStyle::Ranged) && lost_hp_on_last_hit &&
                ghost_time > initial_ghost_time - hit_animation_duration;
     }
     bool CanAttack(bool attached) const;

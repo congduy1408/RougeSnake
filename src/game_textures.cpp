@@ -4,7 +4,7 @@
 
 namespace {
 constexpr int soldier_frame_size = 64;
-struct RangedSheetLayout {
+struct SoldierSheetLayout {
     int idle_frames;
     int run_frames;
     int prepare_frames;
@@ -20,8 +20,10 @@ struct RangedSheetLayout {
 };
 
 // Vertical export order: idle, run, attack, hit.
-constexpr RangedSheetLayout archer_layout{3, 5, 2, 2, 2, 33.0f, 45.0f, 0.65f};
-constexpr RangedSheetLayout mage_layout{3, 4, 1, 2, 2, 30.0f, 46.0f, 0.60f};
+// leader.aseprite frames 3-12 skip the tmp tag.
+constexpr SoldierSheetLayout leader_layout{3, 5, 0, 0, 2, 31.0f, 46.0f, 0.60f};
+constexpr SoldierSheetLayout archer_layout{3, 5, 2, 2, 2, 33.0f, 45.0f, 0.65f};
+constexpr SoldierSheetLayout mage_layout{3, 4, 1, 2, 2, 30.0f, 46.0f, 0.60f};
 // Vertical export order: idea 2, run 2, attack.
 constexpr int swordsman_idle_frames = 3;
 constexpr int swordsman_run_frames = 6;
@@ -62,7 +64,8 @@ bool GameTextures::LoadAll() {
         return false;
     }
     SetTextureFilter(map_texture, TEXTURE_FILTER_POINT);
-    if (!LoadSoldierSheet(archer_sheet, "sprite/archer.png", archer_layout.TotalFrames()) ||
+    if (!LoadSoldierSheet(leader_sheet, "sprite/leader.png", leader_layout.TotalFrames()) ||
+        !LoadSoldierSheet(archer_sheet, "sprite/archer.png", archer_layout.TotalFrames()) ||
         !LoadSoldierSheet(mage_sheet, "sprite/mage.png", mage_layout.TotalFrames()) ||
         !LoadSoldierSheet(swordsman_sheet, "sprite/swordsman.png", swordsman_total_frames)) {
         UnLoadAll();
@@ -75,12 +78,34 @@ void GameTextures::UnLoadAll() {
     gametexture = {};
     if (IsTextureValid(map_texture)) UnloadTexture(map_texture);
     map_texture = {};
+    if (IsTextureValid(leader_sheet)) UnloadTexture(leader_sheet);
+    leader_sheet = {};
     if (IsTextureValid(archer_sheet)) UnloadTexture(archer_sheet);
     archer_sheet = {};
     if (IsTextureValid(mage_sheet)) UnloadTexture(mage_sheet);
     mage_sheet = {};
     if (IsTextureValid(swordsman_sheet)) UnloadTexture(swordsman_sheet);
     swordsman_sheet = {};
+}
+
+void GameTextures::DrawLeader(const Soldier& leader, Color tint, double elapsed, bool moving) const {
+    constexpr auto layout = leader_layout;
+    const int frames = moving ? layout.run_frames : layout.idle_frames;
+    int frame = (moving ? layout.idle_frames : 0) + int(std::fmod(elapsed / 0.10, frames));
+    if (leader.IsPlayingHitAnimation(true)) {
+        frame = layout.HitStart() +
+                PhaseFrame(Soldier::initial_ghost_time - leader.ghost_time,
+                           Soldier::hit_animation_duration, layout.hit_frames);
+    }
+    constexpr float size = soldier_frame_size;
+    const bool face_left = leader.cur_dir == dir_left;
+    const Rectangle source{0, frame * size, face_left ? size : -size, size};
+    const Rectangle destination{(leader.position.x + 0.5f) * cellsize,
+                                (leader.position.y + 1.0f) * cellsize,
+                                size * layout.scale, size * layout.scale};
+    const Vector2 origin{(face_left ? layout.feet_x : size - layout.feet_x) * layout.scale,
+                         layout.feet_y * layout.scale};
+    DrawTexturePro(leader_sheet, source, destination, origin, 0, tint);
 }
 
 void GameTextures::DrawSoldier(const Soldier& soldier, Color tint, double elapsed, bool moving) const {

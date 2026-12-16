@@ -759,7 +759,6 @@ void game::FixUpdate(float interval) {
     bool snake_moved = !movement_locked && spawn_snake.UpdateMovement(interval, &board);
     spawn_snake.ReduceGhostTime(interval);
     ReduceDetachedGhostTime(interval);
-    spawn_snake.FixedUpdateAnimation(interval);
     soldier_animation_elapsed += interval;
     // check snake collision with wall
     if (snake_moved)

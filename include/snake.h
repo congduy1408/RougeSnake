@@ -33,7 +33,6 @@ class Snake {
 
         // void Update();
         bool UpdateMovement(float delta_time, const Board* board = nullptr);
-        void FixedUpdateAnimation(float delta_time);
         void SetMovementInterval(float interval);
         GridPosition GetHeadPosition() const;
         std::vector<Soldier> DamageNode(GridPosition position, int damage);
@@ -45,20 +44,15 @@ class Snake {
 
         float movement_interval = 0.10f;
         float movement_elapsed = 0.0f;
-        float animation_interval = 0.3f;
-        float animation_elapsed = 0.0f;
 
         direction queued_direction = dir_right;
         bool has_queued_direction = false;
 
 
-        int frame_counter = 0;
-        int flip_frame = 1;
 
         int unfold_steps = 0;
         int init_length = 3;
 
-        void DrawSnakePart(const Texture2D& texture, Rectangle draw_sprite, Rectangle draw_pos,direction dir, Color tint);
         void MoveSnake();
         
         bool IsUnfolding();
