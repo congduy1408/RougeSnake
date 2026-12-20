@@ -42,7 +42,7 @@ class Snake {
     private:
         int fps = 60;
 
-        float movement_interval = 0.10f;
+        float movement_interval = 1.0f / 9.0f;  // 9 cells per second
         float movement_elapsed = 0.0f;
 
         direction queued_direction = dir_right;

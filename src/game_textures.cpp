@@ -4,6 +4,9 @@
 
 namespace {
 constexpr int soldier_frame_size = 64;
+constexpr double idle_walk_fps = 7.0;
+// At 2x room zoom, each character pixel covers 3 x 3 render pixels.
+constexpr float character_scale = 1.5f / render_scale;
 struct SoldierSheetLayout {
     int idle_frames;
     int run_frames;
@@ -12,7 +15,6 @@ struct SoldierSheetLayout {
     int hit_frames;
     float feet_x;
     float feet_y;
-    float scale;
 
     constexpr int AttackStart() const { return idle_frames + run_frames; }
     constexpr int HitStart() const { return AttackStart() + prepare_frames + release_frames; }
@@ -21,9 +23,9 @@ struct SoldierSheetLayout {
 
 // Vertical export order: idle, run, attack, hit.
 // leader.aseprite frames 3-12 skip the tmp tag.
-constexpr SoldierSheetLayout leader_layout{3, 5, 0, 0, 2, 31.0f, 46.0f, 0.60f};
-constexpr SoldierSheetLayout archer_layout{3, 5, 2, 2, 2, 33.0f, 45.0f, 0.65f};
-constexpr SoldierSheetLayout mage_layout{3, 4, 1, 2, 2, 30.0f, 46.0f, 0.60f};
+constexpr SoldierSheetLayout leader_layout{3, 5, 0, 0, 2, 31.0f, 46.0f};
+constexpr SoldierSheetLayout archer_layout{3, 5, 2, 2, 2, 33.0f, 45.0f};
+constexpr SoldierSheetLayout mage_layout{3, 4, 1, 2, 2, 30.0f, 46.0f};
 // Vertical export order: idea 2, run 2, attack.
 constexpr int swordsman_idle_frames = 3;
 constexpr int swordsman_run_frames = 6;
@@ -33,11 +35,11 @@ constexpr int swordsman_attack_start = swordsman_idle_frames + swordsman_run_fra
 constexpr int swordsman_total_frames = swordsman_attack_start +
                                       swordsman_prepare_frames + swordsman_swing_frames;
 
-bool LoadSoldierSheet(Texture2D& sheet, const char* path, int frames) {
+bool LoadCharacterSheet(Texture2D& sheet, const char* path, int frames) {
     sheet = LoadTexture(path);
     if (!IsTextureValid(sheet) || sheet.width != soldier_frame_size ||
         sheet.height != soldier_frame_size * frames) {
-        TraceLog(LOG_ERROR, "Invalid soldier animation sheet: %s", path);
+        TraceLog(LOG_ERROR, "Invalid character animation sheet: %s", path);
         return false;
     }
     SetTextureFilter(sheet, TEXTURE_FILTER_POINT);
@@ -64,10 +66,11 @@ bool GameTextures::LoadAll() {
         return false;
     }
     SetTextureFilter(map_texture, TEXTURE_FILTER_POINT);
-    if (!LoadSoldierSheet(leader_sheet, "sprite/leader.png", leader_layout.TotalFrames()) ||
-        !LoadSoldierSheet(archer_sheet, "sprite/archer.png", archer_layout.TotalFrames()) ||
-        !LoadSoldierSheet(mage_sheet, "sprite/mage.png", mage_layout.TotalFrames()) ||
-        !LoadSoldierSheet(swordsman_sheet, "sprite/swordsman.png", swordsman_total_frames)) {
+    if (!LoadCharacterSheet(undead_sheet, "sprite/undead.png", 9) ||
+        !LoadCharacterSheet(leader_sheet, "sprite/leader.png", leader_layout.TotalFrames()) ||
+        !LoadCharacterSheet(archer_sheet, "sprite/archer.png", archer_layout.TotalFrames()) ||
+        !LoadCharacterSheet(mage_sheet, "sprite/mage.png", mage_layout.TotalFrames()) ||
+        !LoadCharacterSheet(swordsman_sheet, "sprite/swordsman.png", swordsman_total_frames)) {
         UnLoadAll();
         return false;
     }
@@ -78,6 +81,8 @@ void GameTextures::UnLoadAll() {
     gametexture = {};
     if (IsTextureValid(map_texture)) UnloadTexture(map_texture);
     map_texture = {};
+    if (IsTextureValid(undead_sheet)) UnloadTexture(undead_sheet);
+    undead_sheet = {};
     if (IsTextureValid(leader_sheet)) UnloadTexture(leader_sheet);
     leader_sheet = {};
     if (IsTextureValid(archer_sheet)) UnloadTexture(archer_sheet);
@@ -88,10 +93,21 @@ void GameTextures::UnLoadAll() {
     swordsman_sheet = {};
 }
 
+void GameTextures::DrawUndead(GridPosition position, int frame, bool face_left) const {
+    constexpr float size = soldier_frame_size;
+    constexpr float feet_x = 32, feet_y = 48;
+    const Rectangle source{0, frame * size, face_left ? size : -size, size};
+    const Rectangle destination{(position.x + 0.5f) * cellsize, (position.y + 1.0f) * cellsize,
+                                size * character_scale, size * character_scale};
+    const Vector2 origin{(face_left ? feet_x : size - feet_x) * character_scale,
+                         feet_y * character_scale};
+    DrawTexturePro(undead_sheet, source, destination, origin, 0, WHITE);
+}
+
 void GameTextures::DrawLeader(const Soldier& leader, Color tint, double elapsed, bool moving) const {
     constexpr auto layout = leader_layout;
     const int frames = moving ? layout.run_frames : layout.idle_frames;
-    int frame = (moving ? layout.idle_frames : 0) + int(std::fmod(elapsed / 0.10, frames));
+    int frame = (moving ? layout.idle_frames : 0) + int(std::fmod(elapsed * idle_walk_fps, frames));
     if (leader.IsPlayingHitAnimation(true)) {
         frame = layout.HitStart() +
                 PhaseFrame(Soldier::initial_ghost_time - leader.ghost_time,
@@ -102,9 +118,9 @@ void GameTextures::DrawLeader(const Soldier& leader, Color tint, double elapsed,
     const Rectangle source{0, frame * size, face_left ? size : -size, size};
     const Rectangle destination{(leader.position.x + 0.5f) * cellsize,
                                 (leader.position.y + 1.0f) * cellsize,
-                                size * layout.scale, size * layout.scale};
-    const Vector2 origin{(face_left ? layout.feet_x : size - layout.feet_x) * layout.scale,
-                         layout.feet_y * layout.scale};
+                                size * character_scale, size * character_scale};
+    const Vector2 origin{(face_left ? layout.feet_x : size - layout.feet_x) * character_scale,
+                         layout.feet_y * character_scale};
     DrawTexturePro(leader_sheet, source, destination, origin, 0, tint);
 }
 
@@ -132,22 +148,21 @@ void GameTextures::DrawSwordsman(const Soldier& soldier, Color tint, double elap
     } else {
         const int frames = moving ? swordsman_run_frames : swordsman_idle_frames;
         const int start = moving ? swordsman_idle_frames : 0;
-        frame = start + int(std::fmod(elapsed / 0.10, frames));
+        frame = start + int(std::fmod(elapsed * idle_walk_fps, frames));
     }
 
     // The authored pose faces left. Mirror both the sprite and its feet anchor.
     constexpr float crop_width = 26.0f;
     constexpr float crop_height = 29.0f;
-    constexpr float feet_x = 16.5f;
-    constexpr float scale = 0.75f;
+    constexpr float feet_x = 16.0f;
     const Rectangle source = {
         15.0f, 14.0f + frame * soldier_frame_size, face_left ? crop_width : -crop_width, crop_height
     };
     const Rectangle destination = {
         (soldier.position.x + 0.5f) * cellsize, (soldier.position.y + 1.0f) * cellsize,
-        crop_width * scale, crop_height * scale
+        crop_width * character_scale, crop_height * character_scale
     };
-    const Vector2 origin = {(face_left ? feet_x : crop_width - feet_x) * scale, destination.height};
+    const Vector2 origin = {(face_left ? feet_x : crop_width - feet_x) * character_scale, destination.height};
     DrawTexturePro(swordsman_sheet, source, destination, origin, 0.0f, tint);
 }
 
@@ -176,7 +191,7 @@ void GameTextures::DrawRangedSoldier(const Soldier& soldier, Color tint, double 
     } else {
         const int frames = moving ? layout.run_frames : layout.idle_frames;
         const int start = moving ? layout.idle_frames : 0;
-        frame = start + int(std::fmod(elapsed / 0.10, frames));
+        frame = start + int(std::fmod(elapsed * idle_walk_fps, frames));
     }
 
     // Keep the full frame for authored effects and anchor each character at its feet.
@@ -184,10 +199,10 @@ void GameTextures::DrawRangedSoldier(const Soldier& soldier, Color tint, double 
     const Rectangle source = {0.0f, frame * frame_size, face_left ? frame_size : -frame_size, frame_size};
     const Rectangle destination = {
         (soldier.position.x + 0.5f) * cellsize, (soldier.position.y + 1.0f) * cellsize,
-        frame_size * layout.scale, frame_size * layout.scale
+        frame_size * character_scale, frame_size * character_scale
     };
-    const Vector2 origin = {(face_left ? layout.feet_x : frame_size - layout.feet_x) * layout.scale,
-                            layout.feet_y * layout.scale};
+    const Vector2 origin = {(face_left ? layout.feet_x : frame_size - layout.feet_x) * character_scale,
+                            layout.feet_y * character_scale};
     DrawTexturePro(sheet, source, destination, origin, 0.0f, tint);
 }
 

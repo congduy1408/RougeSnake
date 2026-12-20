@@ -84,10 +84,11 @@ Enemy::Enemy(GridPosition position, EnemyType type)
 
 const char* Enemy::GetName() const { return GetEnemyInfo(type).name; }
 
-void Enemy::Draw() const {
+void Enemy::Draw(const GameTextures& textures, double elapsed) const {
     Color color = GetEnemyInfo(type).color;
     if (escape_remaining >= 0) color = static_cast<int>(escape_remaining*10)%2 ? WHITE : SKYBLUE;
-    DrawRectangle(position.x*cellsize, position.y*cellsize, cellsize, cellsize, color);
+    if (type != EnemyType::GraveZombie)
+        DrawRectangle(position.x*cellsize, position.y*cellsize, cellsize, cellsize, color);
     const Vector2 center{(position.x+.5f)*cellsize, (position.y+.5f)*cellsize};
     if (burn_remaining > 0.0f) DrawCircleLines(center.x, center.y, cellsize * 0.7f, ORANGE);
     const Vector2 forward = Vector2Normalize({float(facing.x),float(facing.y)});
@@ -97,11 +98,22 @@ void Enemy::Draw() const {
         DrawLineV(center,Vector2Add(center,Vector2Scale(edge,cellsize*1.3f)),Fade(YELLOW,.5f));
     }
     DrawLineEx(center,Vector2Add(center,Vector2Scale(forward,cellsize*.6f)),2,YELLOW);
+    if (type == EnemyType::GraveZombie) {
+        // Vertical sheet tags: idle 0-2, attack 3-5, run 6-8. Strike on damage.
+        const bool running = run_remaining > 0 && !looking && stun_remaining <= 0;
+        int frame = (running ? 6 : 0) + int(std::fmod(elapsed * 10.0, 3.0));
+        if (attack_phase == AttackPhase::Prepare)
+            frame = phase_elapsed < prepare_duration * 0.5f ? 3 : 4;
+        else if (attack_phase == AttackPhase::Attack)
+            frame = 5;
+        textures.DrawUndead(position, frame, facing.x < 0);
+    }
     if (armor_hits>0 || (type==EnemyType::SkullCrab && attack_phase!=AttackPhase::Prepare && attack_phase!=AttackPhase::Attack))
         DrawCircleLines(center.x,center.y,cellsize*.65f,GRAY);
     if (type==EnemyType::HostileGhost && attack_phase==AttackPhase::Prepare)
         DrawCircleLines(center.x,center.y,cellsize*.8f,MAGENTA);
-    DrawText(TextFormat("%d",hp),position.x*cellsize,position.y*cellsize-cellsize,14,darkGreen);
+    const int hp_offset = type == EnemyType::GraveZombie ? 2 * cellsize : cellsize;
+    DrawText(TextFormat("%d",hp),position.x*cellsize,position.y*cellsize-hp_offset,14,darkGreen);
     for (const auto cell : attack_phase==AttackPhase::Prepare ? pending_target : visible_attack_zone)
         DrawRectangle(cell.x*cellsize,cell.y*cellsize,cellsize,cellsize,
                       Fade(attack_phase==AttackPhase::Prepare ? YELLOW : RED,.45f));
@@ -224,6 +236,7 @@ void Enemy::Patrol(const Board& board,const Snake& snake,const std::vector<Soldi
     if (!options.empty()) {
         const auto next=options[GetRandomValue(0,int(options.size())-1)];
         facing={next.x-position.x,next.y-position.y}; position=next;
+        run_remaining = std::max(.3f, movement_interval);
     }
 }
 
@@ -242,7 +255,10 @@ void Enemy::MoveToward(const Board& board,const Snake& snake,const std::vector<S
         if (d!=best) { options.clear(); best=d; }
         options.push_back(next);
     }
-    if (!options.empty()) position=options[GetRandomValue(0,int(options.size())-1)];
+    if (!options.empty()) {
+        position=options[GetRandomValue(0,int(options.size())-1)];
+        run_remaining = movement_interval;
+    }
 }
 
 EnemyAction Enemy::Update(const Board& board,const Snake& snake,const std::vector<Soldier>& waiting,
@@ -262,6 +278,7 @@ EnemyAction Enemy::Update(const Board& board,const Snake& snake,const std::vecto
     const float slowed=std::min(dt,slow_remaining);
     slow_remaining=std::max(0.f,slow_remaining-dt);
     const float move_time=dt-slowed*.5f;
+    run_remaining = std::max(0.f, run_remaining - move_time);
     if (!InPatrol(position)) {
         tracked_soldier_id=0; pending_target.clear();
         if (attack_phase==AttackPhase::Prepare) ChangeAttackPhase(AttackPhase::End);

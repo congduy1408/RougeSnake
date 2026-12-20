@@ -34,7 +34,7 @@ int main()
             CloseWindow();
             return 1;
         }
-        RenderTexture2D display = LoadRenderTexture(screenWidth, screenHeight);
+        RenderTexture2D display = LoadRenderTexture(screenWidth * render_scale, screenHeight * render_scale);
         if (!IsRenderTextureValid(display)) {
             TraceLog(LOG_ERROR, "Could not create the game display render target");
             UnloadRenderTexture(display);
@@ -43,7 +43,7 @@ int main()
             return 1;
         }
         SetTextureFilter(display.texture, TEXTURE_FILTER_POINT);
-        const Rectangle source = {0, 0, float(screenWidth), -float(screenHeight)};
+        const Rectangle source = {0, 0, float(display.texture.width), -float(display.texture.height)};
         TestApp test;
         while (!WindowShouldClose())
         {

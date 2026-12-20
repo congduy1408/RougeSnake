@@ -98,6 +98,7 @@ class game {
         void DamageDetachedSoldier(GridPosition position, int damage);
         void ReduceDetachedGhostTime(float delta_time);
         void DrawDetachedSoldiers(const GameTextures& textures) const;
+        float camera_zoom = 2.0f;
         double soldier_animation_elapsed = 0.0;
         void HandleSoldierRescue();
         void UpdateRecruitSpawning(float delta_time);

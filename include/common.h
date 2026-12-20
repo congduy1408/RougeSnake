@@ -15,6 +15,8 @@ extern int cellcount_width;
 extern int cellcount_height;
 extern int screenWidth;
 extern int screenHeight;
+// Keep gameplay and input in logical pixels. Each cell renders at 32 x 32.
+constexpr int render_scale = 2;
 constexpr int squad_hud_height = 80;
 extern float fix_update_time;
 // extern float sprite_update_time;

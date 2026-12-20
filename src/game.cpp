@@ -4,6 +4,24 @@
 #include <limits>
 
 namespace {
+// Follow grid steps exactly so the leader and terrain stay pixel-aligned.
+Camera2D LeaderCamera(GridPosition head, float zoom) {
+    const float room_width = cellcount_width * cellsize;
+    const float room_height = cellcount_height * cellsize;
+    const float half_width = screenWidth / (2 * zoom);
+    const float half_height = (screenHeight - squad_hud_height) / (2 * zoom);
+
+    Camera2D camera{};
+    camera.zoom = render_scale * zoom;
+    camera.offset = {screenWidth * render_scale * 0.5f,
+                     (screenHeight + squad_hud_height) * render_scale * 0.5f};
+    camera.target = {
+        std::max(half_width, std::min((head.x + 0.5f) * cellsize, room_width - half_width)),
+        std::max(half_height, std::min((head.y + 0.5f) * cellsize, room_height - half_height))
+    };
+    return camera;
+}
+
 const char* SoldierRole(SoldierType type) {
     switch (type) {
         case SoldierType::Basic: return "Basic";
@@ -401,17 +419,19 @@ DoorSide game::GetOppositeSide(DoorSide side) {
 }
 
 void game::Draw(const GameTextures& textures) {
+    Camera2D ui_camera{};
+    ui_camera.zoom = render_scale;
     switch (state.currentScreen) {
         case MAIN_MENU: {
+            BeginMode2D(ui_camera);
             DrawMenuScreen(false, false);
+            EndMode2D();
         } break;
         case PAUSE_MENU:
         case PAUSED:
         case STAGE: {
-            Camera2D room_camera = {};
-            room_camera.offset = {0.0f, static_cast<float>(squad_hud_height)};
-            room_camera.zoom = 1.0f;
-            BeginMode2D(room_camera);
+            const GridPosition head = spawn_snake.body.empty() ? GridPosition{} : spawn_snake.GetHeadPosition();
+            BeginMode2D(LeaderCamera(head, camera_zoom));
             board.Draw(textures);
             DrawBossDoors();
             if (healing_shard_active) {
@@ -431,7 +451,7 @@ void game::Draw(const GameTextures& textures) {
             DrawDetachedSoldiers(textures);
             spawn_snake.Draw(textures, soldier_animation_elapsed, !MovementLocked());
             for (const auto& enemy : enemies) {
-                enemy->Draw();
+                enemy->Draw(textures, soldier_animation_elapsed);
             }
             for (const auto& soldier : spawn_snake.body) {
                 if (soldier.shield_charge) DrawCircleLines(soldier.position.x * cellsize + cellsize / 2,
@@ -440,6 +460,7 @@ void game::Draw(const GameTextures& textures) {
             DrawSoldierAttacks();
             for (const auto& projectile : projectiles) projectile.Draw();
             EndMode2D();
+            BeginMode2D(ui_camera);
             DrawSquadHud();
             if (state.currentScreen == PAUSE_MENU) {
                 if (boss_door_popup) DrawBossDoorPopup();
@@ -449,9 +470,12 @@ void game::Draw(const GameTextures& textures) {
                 constexpr int pause_font_size = 32;
                 CenterMenuText("Pause", (screenHeight - pause_font_size) / 2, pause_font_size, RAYWHITE);
             }
+            EndMode2D();
         } break;
         case GAMEOVER: {
+            BeginMode2D(ui_camera);
             DrawMenuScreen(true, restart_failed);
+            EndMode2D();
         } break;
         default:
             break;
@@ -696,6 +720,8 @@ void game::ReadInput() {
                 soldier_actions = confirm_detach = false;
             } else {
                 spawn_snake.ReadInput();
+                if (IsKeyPressed(KEY_ONE)) camera_zoom = std::min(4.0f, camera_zoom + 0.5f);
+                if (IsKeyPressed(KEY_TWO)) camera_zoom = std::max(1.0f, camera_zoom - 0.5f);
                 if (IsKeyPressed(KEY_A)) inventory.Cycle(-1);
                 if (IsKeyPressed(KEY_D)) inventory.Cycle(1);
                 if (IsKeyPressed(KEY_SPACE) && !spawn_snake.IsDead() &&

@@ -35,7 +35,7 @@ class Enemy: public GameObject {
         const char* GetName() const;
         using GameObject::Update;
         virtual ~Enemy() = default;
-        virtual void Draw() const;
+        virtual void Draw(const GameTextures& textures, double elapsed) const;
         void TakeDamage(int damage);
         void TakeDamage(int damage, GridPosition source);
         std::uint64_t GetId() const { return runtime_id; }
@@ -55,6 +55,7 @@ class Enemy: public GameObject {
         GridPosition home_position;
         int roam_radius = 3;
         float movement_interval = 0.10f;
+        float run_remaining = 0.0f;
         float movement_elapsed = 0.0f;
 
         int observation_radius = 1;
