@@ -84,10 +84,41 @@ Enemy::Enemy(GridPosition position, EnemyType type)
 
 const char* Enemy::GetName() const { return GetEnemyInfo(type).name; }
 
+// Zero-based rows in the full undead.aseprite export. The old attack and
+// variant poses remain in the sheet so the original timeline order is preserved.
+int Enemy::GraveZombieFrame(double elapsed) const {
+    constexpr int attack2 = 12;
+    constexpr int hit = 16;
+    if (hit_animation_remaining > 0.0f)
+        return hit_animation_remaining > 0.1f ? hit : hit + 1;
+    if (attack_phase == AttackPhase::Prepare)
+        return phase_elapsed < prepare_duration * 0.5f ? attack2 : attack2 + 1;
+    if (attack_phase == AttackPhase::Attack) return attack2 + 2;
+    if (attack_phase == AttackPhase::End && phase_elapsed < 0.1f) return attack2 + 3;
+
+    const bool running = run_remaining > 0 && !looking && stun_remaining <= 0;
+    return (running ? 6 : 0) + int(std::fmod(elapsed * 10.0, 3.0));
+}
+
+// Zero-based rows: idle 0-2, run 3-7, attack 8-13, hit 14-15.
+int Enemy::SkeletonArcherFrame(double elapsed) const {
+    if (hit_animation_remaining > 0.0f)
+        return hit_animation_remaining > 0.1f ? 14 : 15;
+    if (attack_phase == AttackPhase::Prepare)
+        return 8 + std::min(3, int(4 * phase_elapsed / prepare_duration));
+    // UpdateAttack spawns the arrow when entering Attack.
+    if (attack_phase == AttackPhase::Attack) return 12;
+    if (attack_phase == AttackPhase::End && phase_elapsed < 0.1f) return 13;
+    const bool running = run_remaining > 0 && !looking && stun_remaining <= 0;
+    return running ? 3 + int(std::fmod(elapsed * 10.0, 5.0))
+                   : int(std::fmod(elapsed * 10.0, 3.0));
+}
+
 void Enemy::Draw(const GameTextures& textures, double elapsed) const {
     Color color = GetEnemyInfo(type).color;
     if (escape_remaining >= 0) color = static_cast<int>(escape_remaining*10)%2 ? WHITE : SKYBLUE;
-    if (type != EnemyType::GraveZombie)
+    const bool animated = type == EnemyType::GraveZombie || type == EnemyType::SkeletonArcher;
+    if (!animated)
         DrawRectangle(position.x*cellsize, position.y*cellsize, cellsize, cellsize, color);
     const Vector2 center{(position.x+.5f)*cellsize, (position.y+.5f)*cellsize};
     if (burn_remaining > 0.0f) DrawCircleLines(center.x, center.y, cellsize * 0.7f, ORANGE);
@@ -99,20 +130,15 @@ void Enemy::Draw(const GameTextures& textures, double elapsed) const {
     }
     DrawLineEx(center,Vector2Add(center,Vector2Scale(forward,cellsize*.6f)),2,YELLOW);
     if (type == EnemyType::GraveZombie) {
-        // Vertical sheet tags: idle 0-2, attack 3-5, run 6-8. Strike on damage.
-        const bool running = run_remaining > 0 && !looking && stun_remaining <= 0;
-        int frame = (running ? 6 : 0) + int(std::fmod(elapsed * 10.0, 3.0));
-        if (attack_phase == AttackPhase::Prepare)
-            frame = phase_elapsed < prepare_duration * 0.5f ? 3 : 4;
-        else if (attack_phase == AttackPhase::Attack)
-            frame = 5;
-        textures.DrawUndead(position, frame, facing.x < 0);
+        textures.DrawUndead(position, GraveZombieFrame(elapsed), facing.x < 0);
+    } else if (type == EnemyType::SkeletonArcher) {
+        textures.DrawSkeletonArcher(position, SkeletonArcherFrame(elapsed), facing.x < 0);
     }
     if (armor_hits>0 || (type==EnemyType::SkullCrab && attack_phase!=AttackPhase::Prepare && attack_phase!=AttackPhase::Attack))
         DrawCircleLines(center.x,center.y,cellsize*.65f,GRAY);
     if (type==EnemyType::HostileGhost && attack_phase==AttackPhase::Prepare)
         DrawCircleLines(center.x,center.y,cellsize*.8f,MAGENTA);
-    const int hp_offset = type == EnemyType::GraveZombie ? 2 * cellsize : cellsize;
+    const int hp_offset = animated ? 2 * cellsize : cellsize;
     DrawText(TextFormat("%d",hp),position.x*cellsize,position.y*cellsize-hp_offset,14,darkGreen);
     for (const auto cell : attack_phase==AttackPhase::Prepare ? pending_target : visible_attack_zone)
         DrawRectangle(cell.x*cellsize,cell.y*cellsize,cellsize,cellsize,
@@ -140,6 +166,8 @@ void Enemy::TakeDamage(int damage, GridPosition source) {
     }
     if (type==EnemyType::HostileGhost && !alerted) hp=0;
     else hp=std::max(0,hp-damage);
+    if (hp > 0 && (type == EnemyType::GraveZombie || type == EnemyType::SkeletonArcher))
+        hit_animation_remaining = 0.2f;
     if (type==EnemyType::TimidGhost && escape_remaining<0) escape_remaining=GetRandomValue(1000,1500)/1000.f;
     if (type==EnemyType::Necromancer && attack_phase==AttackPhase::Prepare) {
         stun_remaining=1.5f;
@@ -264,6 +292,7 @@ void Enemy::MoveToward(const Board& board,const Snake& snake,const std::vector<S
 EnemyAction Enemy::Update(const Board& board,const Snake& snake,const std::vector<Soldier>& waiting,
                           float dt,const std::vector<GridPosition>& occupied) {
     if (IsDead() || dt<0) return {};
+    hit_animation_remaining = std::max(0.0f, hit_animation_remaining - dt);
     if (burn_remaining > 0.0f) {
         burn_remaining = std::max(0.0f, burn_remaining - dt);
         if (burn_remaining <= 0.0f) TakeDamage(1, burn_source);

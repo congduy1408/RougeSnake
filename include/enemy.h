@@ -56,6 +56,9 @@ class Enemy: public GameObject {
         int roam_radius = 3;
         float movement_interval = 0.10f;
         float run_remaining = 0.0f;
+        float hit_animation_remaining = 0.0f;
+        int SkeletonArcherFrame(double elapsed) const;
+        int GraveZombieFrame(double elapsed) const;
         float movement_elapsed = 0.0f;
 
         int observation_radius = 1;

@@ -66,7 +66,8 @@ bool GameTextures::LoadAll() {
         return false;
     }
     SetTextureFilter(map_texture, TEXTURE_FILTER_POINT);
-    if (!LoadCharacterSheet(undead_sheet, "sprite/undead.png", 9) ||
+    if (!LoadCharacterSheet(skeleton_archer_sheet, "sprite/skeleton_archer.png", 16) ||
+        !LoadCharacterSheet(undead_sheet, "sprite/undead.png", 18) ||
         !LoadCharacterSheet(leader_sheet, "sprite/leader.png", leader_layout.TotalFrames()) ||
         !LoadCharacterSheet(archer_sheet, "sprite/archer.png", archer_layout.TotalFrames()) ||
         !LoadCharacterSheet(mage_sheet, "sprite/mage.png", mage_layout.TotalFrames()) ||
@@ -81,6 +82,8 @@ void GameTextures::UnLoadAll() {
     gametexture = {};
     if (IsTextureValid(map_texture)) UnloadTexture(map_texture);
     map_texture = {};
+    if (IsTextureValid(skeleton_archer_sheet)) UnloadTexture(skeleton_archer_sheet);
+    skeleton_archer_sheet = {};
     if (IsTextureValid(undead_sheet)) UnloadTexture(undead_sheet);
     undead_sheet = {};
     if (IsTextureValid(leader_sheet)) UnloadTexture(leader_sheet);
@@ -93,15 +96,23 @@ void GameTextures::UnLoadAll() {
     swordsman_sheet = {};
 }
 
-void GameTextures::DrawUndead(GridPosition position, int frame, bool face_left) const {
+static void DrawEnemyFrame(Texture2D sheet, GridPosition position, int frame, bool face_left,
+                           float feet_x, float feet_y) {
     constexpr float size = soldier_frame_size;
-    constexpr float feet_x = 32, feet_y = 48;
     const Rectangle source{0, frame * size, face_left ? size : -size, size};
     const Rectangle destination{(position.x + 0.5f) * cellsize, (position.y + 1.0f) * cellsize,
                                 size * character_scale, size * character_scale};
     const Vector2 origin{(face_left ? feet_x : size - feet_x) * character_scale,
                          feet_y * character_scale};
-    DrawTexturePro(undead_sheet, source, destination, origin, 0, WHITE);
+    DrawTexturePro(sheet, source, destination, origin, 0, WHITE);
+}
+
+void GameTextures::DrawUndead(GridPosition position, int frame, bool face_left) const {
+    DrawEnemyFrame(undead_sheet, position, frame, face_left, 32, 48);
+}
+
+void GameTextures::DrawSkeletonArcher(GridPosition position, int frame, bool face_left) const {
+    DrawEnemyFrame(skeleton_archer_sheet, position, frame, face_left, 31, 44);
 }
 
 void GameTextures::DrawLeader(const Soldier& leader, Color tint, double elapsed, bool moving) const {
