@@ -433,6 +433,17 @@ void game::Draw(const GameTextures& textures) {
             const GridPosition head = spawn_snake.body.empty() ? GridPosition{} : spawn_snake.GetHeadPosition();
             BeginMode2D(LeaderCamera(head, camera_zoom));
             board.Draw(textures);
+            if (HasLivingEnemies()) {
+                for (const auto& door : room.GetExit()) {
+                    const int x = door.x * cellsize + cellsize / 2;
+                    const int y = door.y * cellsize + cellsize / 2;
+                    DrawRectangle(x - 4, y - 6, 8, 8, BLACK);
+                    DrawRectangleLines(x - 3, y - 5, 6, 6, GOLD);
+                    DrawRectangle(x - 6, y - 2, 12, 9, BLACK);
+                    DrawRectangle(x - 5, y - 1, 10, 7, GOLD);
+                    DrawRectangle(x - 1, y + 1, 2, 3, BLACK);
+                }
+            }
             DrawBossDoors();
             if (healing_shard_active) {
                 const int x = healing_shard_position.x * cellsize;
@@ -782,7 +793,7 @@ void game::FixUpdate(float interval) {
     const bool movement_locked = MovementLocked();
     // Capture the lock before ticking, so the expiry tick cannot move early.
     UpdateSoldierStatuses(interval);
-    bool snake_moved = !movement_locked && spawn_snake.UpdateMovement(interval, &board);
+    bool snake_moved = !movement_locked && spawn_snake.UpdateMovement(interval, &board, HasLivingEnemies());
     spawn_snake.ReduceGhostTime(interval);
     ReduceDetachedGhostTime(interval);
     soldier_animation_elapsed += interval;
@@ -1137,6 +1148,11 @@ float game::GetRecruitSpawnChance(GridPosition cell) const {
         recruit_spawn.base_chance * terrain_multiplier * recruit_spawn.skill_multiplier));
 }
 
+bool game::HasLivingEnemies() const {
+    return std::any_of(enemies.begin(), enemies.end(),
+        [](const std::unique_ptr<Enemy>& enemy) { return !enemy->IsDead(); });
+}
+
 // One scheduled attempt, independent of pickup/death; blocked attempts never build a backlog.
 void game::UpdateRecruitSpawning(float delta_time) {
     if (recruit_spawn.interval <= 0.0f) {
@@ -1147,7 +1163,7 @@ void game::UpdateRecruitSpawning(float delta_time) {
     if (recruit_spawn_elapsed < recruit_spawn.interval) return;
     recruit_spawn_elapsed = 0.0f;
 
-    if (!spawn_snake.HasFollowerCapacity()) return;
+    if (!HasLivingEnemies() || !spawn_snake.HasFollowerCapacity()) return;
     const auto waiting = std::count_if(detached_soldiers.begin(), detached_soldiers.end(),
         [](const Soldier& soldier) { return soldier.hp > 0; });
     if (static_cast<std::size_t>(waiting) >= recruit_spawn.max_waiting) return;

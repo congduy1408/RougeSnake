@@ -24,6 +24,7 @@ class GameTextures {
         const Texture2D& GetTexture() const;
         const Texture2D& GetMapTexture() const { return map_texture; }
         Rectangle GetSpriteRect(SpriteID id) const;
+        void DrawBoneHound(GridPosition position, int frame, bool face_left) const;
         void DrawSkeletonArcher(GridPosition position, int frame, bool face_left) const;
         void DrawUndead(GridPosition position, int frame, bool face_left) const;
         void DrawLeader(const Soldier& leader, Color tint, double elapsed, bool moving) const;
@@ -33,6 +34,7 @@ class GameTextures {
         void DrawSwordsman(const Soldier& soldier, Color tint, double elapsed, bool moving) const;
         Texture2D gametexture{};
         Texture2D map_texture{};
+        Texture2D bone_hound_sheet{};
         Texture2D skeleton_archer_sheet{};
         Texture2D undead_sheet{};
         Texture2D leader_sheet{};

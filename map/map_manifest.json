@@ -4,16 +4,24 @@
     "room_left": [
       "map/normal/testmap_left.json",
       "map/normal/testmap_left_gap.json",
-      "map/normal/testmap_left_raise.json"
+      "map/normal/testmap_left_raise.json",
+      "map/normal/vault_left_1.json",
+      "map/normal/cloister_left_1.json"
     ],
     "room_right": [
-      "map/normal/testmap_right.json"
+      "map/normal/testmap_right.json",
+      "map/normal/cloister_right_1.json",
+      "map/normal/gallery_right_1.json"
     ],
     "room_up": [
-      "map/normal/testmap_up.json"
+      "map/normal/testmap_up.json",
+      "map/normal/gallery_up_1.json",
+      "map/normal/crossing_up_1.json"
     ],
     "room_down": [
-      "map/normal/testmap_down.json"
+      "map/normal/testmap_down.json",
+      "map/normal/crossing_down_1.json",
+      "map/normal/vault_down_1.json"
     ]
   },
   "guardian_doors": {

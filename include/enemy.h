@@ -57,6 +57,8 @@ class Enemy: public GameObject {
         float movement_interval = 0.10f;
         float run_remaining = 0.0f;
         float hit_animation_remaining = 0.0f;
+        bool HasAnimatedSprite() const;
+        int BoneHoundFrame(double elapsed) const;
         int SkeletonArcherFrame(double elapsed) const;
         int GraveZombieFrame(double elapsed) const;
         float movement_elapsed = 0.0f;

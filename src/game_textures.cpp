@@ -66,7 +66,8 @@ bool GameTextures::LoadAll() {
         return false;
     }
     SetTextureFilter(map_texture, TEXTURE_FILTER_POINT);
-    if (!LoadCharacterSheet(skeleton_archer_sheet, "sprite/skeleton_archer.png", 16) ||
+    if (!LoadCharacterSheet(bone_hound_sheet, "sprite/bone_hound.png", 15) ||
+        !LoadCharacterSheet(skeleton_archer_sheet, "sprite/skeleton_archer.png", 16) ||
         !LoadCharacterSheet(undead_sheet, "sprite/undead.png", 18) ||
         !LoadCharacterSheet(leader_sheet, "sprite/leader.png", leader_layout.TotalFrames()) ||
         !LoadCharacterSheet(archer_sheet, "sprite/archer.png", archer_layout.TotalFrames()) ||
@@ -82,6 +83,8 @@ void GameTextures::UnLoadAll() {
     gametexture = {};
     if (IsTextureValid(map_texture)) UnloadTexture(map_texture);
     map_texture = {};
+    if (IsTextureValid(bone_hound_sheet)) UnloadTexture(bone_hound_sheet);
+    bone_hound_sheet = {};
     if (IsTextureValid(skeleton_archer_sheet)) UnloadTexture(skeleton_archer_sheet);
     skeleton_archer_sheet = {};
     if (IsTextureValid(undead_sheet)) UnloadTexture(undead_sheet);
@@ -97,13 +100,13 @@ void GameTextures::UnLoadAll() {
 }
 
 static void DrawEnemyFrame(Texture2D sheet, GridPosition position, int frame, bool face_left,
-                           float feet_x, float feet_y) {
+                           float feet_x, float feet_y, float scale = character_scale) {
     constexpr float size = soldier_frame_size;
     const Rectangle source{0, frame * size, face_left ? size : -size, size};
     const Rectangle destination{(position.x + 0.5f) * cellsize, (position.y + 1.0f) * cellsize,
-                                size * character_scale, size * character_scale};
-    const Vector2 origin{(face_left ? feet_x : size - feet_x) * character_scale,
-                         feet_y * character_scale};
+                                size * scale, size * scale};
+    const Vector2 origin{(face_left ? feet_x : size - feet_x) * scale,
+                         feet_y * scale};
     DrawTexturePro(sheet, source, destination, origin, 0, WHITE);
 }
 
@@ -111,8 +114,14 @@ void GameTextures::DrawUndead(GridPosition position, int frame, bool face_left) 
     DrawEnemyFrame(undead_sheet, position, frame, face_left, 32, 48);
 }
 
+void GameTextures::DrawBoneHound(GridPosition position, int frame, bool face_left) const {
+    DrawEnemyFrame(bone_hound_sheet, position, frame, face_left, 32, 41);
+}
+
 void GameTextures::DrawSkeletonArcher(GridPosition position, int frame, bool face_left) const {
-    DrawEnemyFrame(skeleton_archer_sheet, position, frame, face_left, 31, 44);
+    // Scale the 23-pixel idle pose to roughly 31 pixels, keeping the feet fixed.
+    constexpr float skeleton_scale = character_scale * (4.0f / 3.0f);
+    DrawEnemyFrame(skeleton_archer_sheet, position, frame, face_left, 31, 44, skeleton_scale);
 }
 
 void GameTextures::DrawLeader(const Soldier& leader, Color tint, double elapsed, bool moving) const {

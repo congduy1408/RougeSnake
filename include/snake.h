@@ -32,7 +32,7 @@ class Snake {
         std::size_t GetFollowerCount() const;
 
         // void Update();
-        bool UpdateMovement(float delta_time, const Board* board = nullptr);
+        bool UpdateMovement(float delta_time, const Board* board = nullptr, bool exits_locked = false);
         void SetMovementInterval(float interval);
         GridPosition GetHeadPosition() const;
         std::vector<Soldier> DamageNode(GridPosition position, int damage);

@@ -151,6 +151,18 @@ Door rooms are retained by unique visit ID: surviving enemies keep HP/AI state, 
 Restart the native game after editing map files. Add boss markers to the matching door-room pool, not to ordinary exploration maps. See the generation setup below.
 
 
+## Generate editable crypt rooms
+
+From the game directory, run `python3 tools/generate_rooms.py --seed 2` to create eight
+40 × 30 JSON rooms in `map/normal`. Seed 1 is already registered. Each seed varies
+the dimensions or placement of features within four layout families, two exits,
+and enemy positions. Every room has three zombies, one archer and one hound.
+
+To include a batch in random exploration, run `python3 tools/generate_rooms.py --seed 2 --register`
+and restart the game. Register before editing in Room Maker. Repeating a seed skips
+identical rooms and stops if a file has been edited. To register an edited draft,
+add its path manually under the matching entrance side in the manifest.
+
 ## Exploration room pools and appearance rates
 
 `map/map_manifest.json` controls room selection. Folders organize the assets; adding a file to a folder does **not** automatically register it. List each file in its category and under its actual entrance side:

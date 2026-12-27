@@ -101,6 +101,7 @@ class game {
         float camera_zoom = 2.0f;
         double soldier_animation_elapsed = 0.0;
         void HandleSoldierRescue();
+        bool HasLivingEnemies() const;
         void UpdateRecruitSpawning(float delta_time);
         bool FindRecruitSpawnCell(GridPosition& cell) const;
         float GetRecruitSpawnChance(GridPosition cell) const;

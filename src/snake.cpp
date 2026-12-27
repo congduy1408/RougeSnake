@@ -267,7 +267,7 @@ bool Snake::HasFollowerCapacity() const {
 //     }
 // }
 
-bool Snake::UpdateMovement(float delta_time, const Board* board) {
+bool Snake::UpdateMovement(float delta_time, const Board* board, bool exits_locked) {
     if (body.empty()) return false;
     movement_elapsed += delta_time;
 
@@ -282,7 +282,8 @@ bool Snake::UpdateMovement(float delta_time, const Board* board) {
         const auto from = body.front().position;
         const auto to = StepInDirection(from, next_direction);
         const auto cell = board->GetCellType(to);
-        if (cell == WALL || cell == ENTRANCE || board->BlocksTerraceCrossing(from, to)) {
+        if (cell == WALL || cell == ENTRANCE || (cell == DOOR && exits_locked) ||
+            board->BlocksTerraceCrossing(from, to)) {
             has_queued_direction = false;
             constexpr float collision_stun = 0.5f;
             for (auto& soldier : body) {

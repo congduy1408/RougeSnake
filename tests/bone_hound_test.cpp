@@ -18,6 +18,24 @@ int main() {
         for (int y = 0; y < board.GetHeight(); ++y) board.SetCell({x, y}, GROUND);
     Snake squad; squad.body.emplace_back(); squad.body[0].position = {30, 20};
     std::vector<Soldier> waiting;
+    // A chase must respect elevation even when a blocked rush falls back to walking.
+    for (int start_height : {0, 1}) {
+        Board terrace = board;
+        const GridPosition start{10, 10}, step{11, 10};
+        terrace.SetCell(start, GROUND, {}, start_height);
+        terrace.SetCell(step, GROUND, {}, 1 - start_height);
+        squad.body[0].position = {13, 10};
+        Enemy hound(start, EnemyType::BoneHound);
+        for (int i = 0; i < 8; ++i) {
+            assert(hound.Update(terrace, squad, waiting, .08f).attack_zone.empty());
+            assert(hound.GetPosition() == start);
+        }
+        assert(terrace.AddStair(start_height ? step : start, start_height ? start : step));
+        squad.body[0].position = {14, 10};
+        hound.Update(terrace, squad, waiting, .08f);
+        assert(hound.GetPosition() == step);
+    }
+    squad.body[0].position = {30, 20};
     Enemy idle({10, 10}, EnemyType::BoneHound);
     assert(std::string(idle.GetName()) == "Bone Hound");
     idle.Update(board, squad, waiting, .15f); assert(idle.GetPosition() == GridPosition({10, 10}));

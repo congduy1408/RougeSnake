@@ -114,10 +114,32 @@ int Enemy::SkeletonArcherFrame(double elapsed) const {
                    : int(std::fmod(elapsed * 10.0, 3.0));
 }
 
+bool Enemy::HasAnimatedSprite() const {
+    return type == EnemyType::GraveZombie || type == EnemyType::SkeletonArcher ||
+           type == EnemyType::BoneHound;
+}
+
+// Zero-based sheet rows. Hold the crouch until the last 200 ms of the warning.
+int Enemy::BoneHoundFrame(double elapsed) const {
+    if (hit_animation_remaining > 0.0f)
+        return hit_animation_remaining > 0.1f ? 13 : 14;
+    if (attack_phase == AttackPhase::Prepare) {
+        const float remaining = prepare_duration - phase_elapsed;
+        if (remaining <= 0.1f) return 10;
+        if (remaining <= 0.2f) return 9;
+        return phase_elapsed < 0.1f ? 7 : 8;
+    }
+    if (attack_phase == AttackPhase::Attack) return 11;
+    if (attack_phase == AttackPhase::End && phase_elapsed < 0.1f) return 12;
+    if (run_remaining > 0 && stun_remaining <= 0)
+        return 3 + int(std::fmod(elapsed / 0.08, 4.0));
+    return int(std::fmod(elapsed / 0.1, 3.0));
+}
+
 void Enemy::Draw(const GameTextures& textures, double elapsed) const {
     Color color = GetEnemyInfo(type).color;
     if (escape_remaining >= 0) color = static_cast<int>(escape_remaining*10)%2 ? WHITE : SKYBLUE;
-    const bool animated = type == EnemyType::GraveZombie || type == EnemyType::SkeletonArcher;
+    const bool animated = HasAnimatedSprite();
     if (!animated)
         DrawRectangle(position.x*cellsize, position.y*cellsize, cellsize, cellsize, color);
     const Vector2 center{(position.x+.5f)*cellsize, (position.y+.5f)*cellsize};
@@ -133,6 +155,8 @@ void Enemy::Draw(const GameTextures& textures, double elapsed) const {
         textures.DrawUndead(position, GraveZombieFrame(elapsed), facing.x < 0);
     } else if (type == EnemyType::SkeletonArcher) {
         textures.DrawSkeletonArcher(position, SkeletonArcherFrame(elapsed), facing.x < 0);
+    } else if (type == EnemyType::BoneHound) {
+        textures.DrawBoneHound(position, BoneHoundFrame(elapsed), facing.x < 0);
     }
     if (armor_hits>0 || (type==EnemyType::SkullCrab && attack_phase!=AttackPhase::Prepare && attack_phase!=AttackPhase::Attack))
         DrawCircleLines(center.x,center.y,cellsize*.65f,GRAY);
@@ -166,7 +190,7 @@ void Enemy::TakeDamage(int damage, GridPosition source) {
     }
     if (type==EnemyType::HostileGhost && !alerted) hp=0;
     else hp=std::max(0,hp-damage);
-    if (hp > 0 && (type == EnemyType::GraveZombie || type == EnemyType::SkeletonArcher))
+    if (hp > 0 && HasAnimatedSprite())
         hit_animation_remaining = 0.2f;
     if (type==EnemyType::TimidGhost && escape_remaining<0) escape_remaining=GetRandomValue(1000,1500)/1000.f;
     if (type==EnemyType::Necromancer && attack_phase==AttackPhase::Prepare) {
@@ -460,6 +484,7 @@ EnemyAction Enemy::UpdateHound(const Board& board, const Snake& snake, const std
         (dx == 0 || dy == 0 || std::abs(dx) == std::abs(dy))) {
         const auto path = rush_path(facing, 3);
         if (std::find(path.begin(), path.end(), target) != path.end()) {
+            run_remaining = 0.0f;
             rush_direction = facing;
             pending_target = path;
             movement_elapsed = 0;
@@ -475,11 +500,15 @@ EnemyAction Enemy::UpdateHound(const Board& board, const Snake& snake, const std
     for (const auto offset : {GridPosition{1, 0}, GridPosition{-1, 0}, GridPosition{0, 1}, GridPosition{0, -1}}) {
         const GridPosition next{position.x + offset.x, position.y + offset.y};
         const int distance = std::abs(next.x - target.x) + std::abs(next.y - target.y);
-        if (blocked(next) || soldier_at(next) || distance >= std::abs(dx) + std::abs(dy) || distance > best) continue;
+        if (distance >= std::abs(dx) + std::abs(dy) || distance > best) continue;
+        if (!SafeStep(board, snake, waiting, occupied, next)) continue;
         if (distance < best) { options.clear(); best = distance; }
         options.push_back(next);
     }
-    if (!options.empty()) position = options[GetRandomValue(0, static_cast<int>(options.size()) - 1)];
+    if (!options.empty()) {
+        position = options[GetRandomValue(0, static_cast<int>(options.size()) - 1)];
+        run_remaining = movement_interval;
+    }
     return {};
 }
 
