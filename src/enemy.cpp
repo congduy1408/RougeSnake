@@ -116,7 +116,25 @@ int Enemy::SkeletonArcherFrame(double elapsed) const {
 
 bool Enemy::HasAnimatedSprite() const {
     return type == EnemyType::GraveZombie || type == EnemyType::SkeletonArcher ||
-           type == EnemyType::BoneHound;
+           type == EnemyType::BoneHound || type == EnemyType::SkullCrab;
+}
+
+// Each half of the throw follows the authored frame holds. The projectile
+// takes over the rock at the transition from Prepare to Attack.
+int Enemy::SkullCrabFrame(double elapsed) const {
+    if (hit_animation_remaining > 0) return hit_animation_remaining > .12f ? 22 : 23;
+    if (attack_phase == AttackPhase::Prepare || attack_phase == AttackPhase::Attack) {
+        constexpr float windup[] = {.22f, .42f, .60f, .80f};
+        constexpr float release[] = {.08f, .18f, .40f, .66f};
+        const bool preparing = attack_phase == AttackPhase::Prepare;
+        const float* ends = preparing ? windup : release;
+        const float progress = phase_elapsed / (preparing ? prepare_duration : attack_duration);
+        return (preparing ? 12 : 17) + int(std::upper_bound(ends, ends + 4, progress) - ends);
+    }
+    if (run_remaining > 0 && !looking && stun_remaining <= 0)
+        return 4 + int(std::fmod(elapsed / .09, 8.0));
+    const double t = std::fmod(elapsed, .76);
+    return t < .22 ? 0 : t < .40 ? 1 : t < .58 ? 2 : 3;
 }
 
 // Zero-based sheet rows. Hold the crouch until the last 200 ms of the warning.
@@ -157,6 +175,8 @@ void Enemy::Draw(const GameTextures& textures, double elapsed) const {
         textures.DrawSkeletonArcher(position, SkeletonArcherFrame(elapsed), facing.x < 0);
     } else if (type == EnemyType::BoneHound) {
         textures.DrawBoneHound(position, BoneHoundFrame(elapsed), facing.x < 0);
+    } else if (type == EnemyType::SkullCrab) {
+        textures.DrawSkullCrab(position, SkullCrabFrame(elapsed), facing);
     }
     if (armor_hits>0 || (type==EnemyType::SkullCrab && attack_phase!=AttackPhase::Prepare && attack_phase!=AttackPhase::Attack))
         DrawCircleLines(center.x,center.y,cellsize*.65f,GRAY);

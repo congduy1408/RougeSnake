@@ -91,10 +91,7 @@ void Snake::EnterAt(GridPosition spawn_pos, direction facing) {
     }
 }
 
-void Snake::Draw(const GameTextures& textures, double soldier_animation_elapsed, bool moving) {
-
-
-
+void Snake::Draw(const GameTextures& textures, double soldier_animation_elapsed, bool moving, const SquadOutline& outline) {
     for (int i=body.size()-1; i >= 0; i--) {
         const auto& node = body[i];
 
@@ -112,9 +109,9 @@ void Snake::Draw(const GameTextures& textures, double soldier_animation_elapsed,
 
         const Color tint = node.hp >= 3 ? WHITE : (node.hp == 2 ? BLUE : RED);
         if (i == 0) {
-            textures.DrawLeader(node, tint, soldier_animation_elapsed, moving);
+            textures.DrawLeader(node, tint, soldier_animation_elapsed, moving, outline);
         } else {
-            textures.DrawSoldier(node, tint, soldier_animation_elapsed, moving);
+            textures.DrawSoldier(node, tint, soldier_animation_elapsed, moving, outline);
         }
     }
 }

@@ -108,6 +108,8 @@ class game {
         float recruit_spawn_elapsed = 0.0f;
         bool restart_failed = false;
         int menu_tab = 0;
+        SquadOutline squad_outline;
+        bool editing_outline_thickness = false;
         std::size_t selected_soldier = 0;
         bool soldier_actions = false;
         bool confirm_detach = false;
@@ -119,7 +121,7 @@ class game {
         void CollectHealingShard();
         bool HealSoldier(std::size_t index);
         void ReadPauseMenuInput();
-        void DrawPauseMenu() const;
+        void DrawPauseMenu(const GameTextures* textures = nullptr) const;
         void DrawEnemyMenu() const;
         void RecordEnemyEncounter(EnemyType type);
         std::vector<EnemyType> encountered_enemies;

@@ -460,7 +460,7 @@ void game::Draw(const GameTextures& textures) {
             }
             DrawSpellEffects();
             DrawDetachedSoldiers(textures);
-            spawn_snake.Draw(textures, soldier_animation_elapsed, !MovementLocked());
+            spawn_snake.Draw(textures, soldier_animation_elapsed, !MovementLocked(), squad_outline);
             for (const auto& enemy : enemies) {
                 enemy->Draw(textures, soldier_animation_elapsed);
             }
@@ -475,7 +475,7 @@ void game::Draw(const GameTextures& textures) {
             DrawSquadHud();
             if (state.currentScreen == PAUSE_MENU) {
                 if (boss_door_popup) DrawBossDoorPopup();
-                else DrawPauseMenu();
+                else DrawPauseMenu(&textures);
             } else if (state.currentScreen == PAUSED) {
                 DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.55f));
                 constexpr int pause_font_size = 32;
@@ -548,16 +548,62 @@ void game::DrawSquadHud() const {
              Fade(menu_accent, 0.45f));
 }
 
-void game::DrawPauseMenu() const {
+namespace {
+constexpr const char* pause_tabs[] = {"SQUAD", "ITEMS", "ENEMIES", "BOSS TRAVEL", "DISPLAY"};
+constexpr int pause_tab_count = sizeof(pause_tabs) / sizeof(pause_tabs[0]);
+constexpr int display_tab = 4;
+
+void DrawDisplayMenu(const GameTextures* textures, const SquadOutline& outline, bool editing_thickness) {
+    DrawText("SQUAD OUTLINE", 44, 150, 18, RAYWHITE);
+    DrawText("Highlights the leader, followers and waiting soldiers.", 44, 182, 14, menu_muted);
+
+    const int selected_y = editing_thickness ? 320 : 232;
+    DrawRectangle(44, selected_y, 300, 64, Fade(menu_accent, 0.16f));
+    DrawRectangle(44, selected_y, 3, 64, menu_accent);
+    DrawText("Color", 60, 256, 16, editing_thickness ? RAYWHITE : menu_accent);
+    DrawText("Thickness", 60, 344, 16, editing_thickness ? menu_accent : RAYWHITE);
+    if (!editing_thickness || outline.thickness > 1)
+        DrawText("<", 184, selected_y + 24, 16, menu_accent);
+    if (!editing_thickness || outline.thickness < SquadOutline::max_thickness)
+        DrawText(">", 316, selected_y + 24, 16, menu_accent);
+
+    constexpr int value_center = 255;
+    const Color tint = outline.Tint();
+    const int color_x = value_center - MeasureText(outline.ColorName(), 16) / 2 + (tint.a ? 14 : 0);
+    if (tint.a) {
+        DrawRectangle(color_x - 28, 255, 18, 18, tint);
+        DrawRectangleLines(color_x - 28, 255, 18, 18, menu_muted);
+    }
+    DrawText(outline.ColorName(), color_x, 256, 16, RAYWHITE);
+    const char* width = TextFormat("%d px", outline.thickness);
+    DrawText(width, value_center - MeasureText(width, 16) / 2, 344, 16, RAYWHITE);
+    if (!tint.a) DrawText("Choose a color to show outlines.", 44, 412, 12, menu_muted);
+
+    if (textures) {
+        // Use the same floor tiles and leader outline as the expedition.
+        for (int y = 0; y < 3; ++y) {
+            for (int x = 0; x < 4; ++x) {
+                const Rectangle tile{16, (x + y) % 2 ? 16.f : 32.f, 16, 16};
+                const Rectangle dest{372.f + x * 56, 224.f + y * 56, 56, 56};
+                DrawTexturePro(textures->GetMapTexture(), tile, dest, {}, 0, WHITE);
+            }
+        }
+        textures->DrawOutlinePreview({484, 354}, 2.5f, outline);
+        DrawRectangleLines(372, 224, 224, 168, Fade(menu_muted, 0.55f));
+    }
+}
+}
+
+void game::DrawPauseMenu(const GameTextures* textures) const {
     DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.8f));
     DrawRectangle(24, 36, screenWidth - 48, screenHeight - 72, menu_panel);
     DrawText("EXPEDITION MENU", 44, 54, 20, menu_accent);
     DrawText("PAUSED", screenWidth - 108, 58, 12, menu_muted);
-    const char* tabs[] = {"SQUAD", "ITEMS", "ENEMIES", "BOSS TRAVEL"};
-    for (int i = 0; i < 4; ++i) {
-        const int x = 44 + i * 140;
-        DrawText(tabs[i], x, 98, 14, menu_tab == i ? menu_accent : menu_muted);
-        if (menu_tab == i) DrawRectangle(x, 120, 115, 2, menu_accent);
+    for (int i = 0; i < pause_tab_count; ++i) {
+        const int center = 40 + (2 * i + 1) * (screenWidth - 80) / (2 * pause_tab_count);
+        DrawText(pause_tabs[i], center - MeasureText(pause_tabs[i], 14) / 2, 98, 14,
+                 menu_tab == i ? menu_accent : menu_muted);
+        if (menu_tab == i) DrawRectangle(center - 50, 120, 100, 2, menu_accent);
     }
     if (menu_tab == 0) {
         const std::size_t first = selected_soldier >= 8 ? selected_soldier - 7 : 0;
@@ -625,10 +671,13 @@ void game::DrawPauseMenu() const {
         DrawText("Use Heal in the Squad tab. Shards use no item slots.", 44, 422, 12, menu_muted);
     } else if (menu_tab == 2) {
         DrawEnemyMenu();
+    } else if (menu_tab == display_tab) {
+        DrawDisplayMenu(textures, squad_outline, editing_outline_thickness);
     } else {
         DrawBossTravelMenu();
     }
-    DrawText(menu_tab == 2 ? "Q / W: Tabs     Up / Down: Browse enemies" :
+    DrawText(menu_tab == display_tab ? "Q / W: Tabs     Up / Down: Select     Left / Right: Adjust" :
+             menu_tab == 2 ? "Q / W: Tabs     Up / Down: Browse enemies" :
              "Q / W: Tabs     Up / Down: Select     Space: Actions", 44, screenHeight - 92, 12, menu_muted);
     DrawText("Tab: Resume     Enter: Back / Resume", 44, screenHeight - 66, 12, menu_muted);
 }
@@ -647,8 +696,22 @@ void game::ReadPauseMenuInput() {
         return;
     }
     if (IsKeyPressed(KEY_Q) || IsKeyPressed(KEY_W)) {
-        menu_tab = (menu_tab + (IsKeyPressed(KEY_Q) ? 3 : 1)) % 4;
+        menu_tab = (menu_tab + (IsKeyPressed(KEY_Q) ? pause_tab_count - 1 : 1)) % pause_tab_count;
         soldier_actions = confirm_detach = false;
+        editing_outline_thickness = false;
+        return;
+    }
+    if (menu_tab == display_tab) {
+        if (IsKeyPressed(KEY_UP)) editing_outline_thickness = false;
+        if (IsKeyPressed(KEY_DOWN)) editing_outline_thickness = true;
+        const int change = int(IsKeyPressed(KEY_RIGHT)) - int(IsKeyPressed(KEY_LEFT));
+        if (editing_outline_thickness) {
+            const int value = squad_outline.thickness + change;
+            if (value >= 1 && value <= SquadOutline::max_thickness) squad_outline.thickness = value;
+        } else {
+            const int count = SquadOutline::color_count;
+            squad_outline.color_index = (squad_outline.color_index + change + count) % count;
+        }
         return;
     }
     if (menu_tab == 1) {
@@ -710,7 +773,7 @@ void game::DrawDetachedSoldiers(const GameTextures& textures) const {
             if (static_cast<int>(elapsed / 0.05f) % 2 != 0) continue;
         }
         const Color tint = soldier.hp >= 3 ? WHITE : (soldier.hp == 2 ? BLUE : RED);
-        textures.DrawSoldier(soldier, tint, soldier_animation_elapsed, false);
+        textures.DrawSoldier(soldier, tint, soldier_animation_elapsed, false, squad_outline);
     }
 }
 

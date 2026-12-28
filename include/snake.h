@@ -21,7 +21,7 @@ class Snake {
         void EnterRoom(Room& room);
         void EnterAt(GridPosition position, direction facing);
         void FaceDirection(direction facing);
-        void Draw(const GameTextures& textures, double soldier_animation_elapsed, bool moving);
+        void Draw(const GameTextures& textures, double soldier_animation_elapsed, bool moving, const SquadOutline& outline);
         std::vector<Soldier> DetachSoldier(int dead_index);
         bool DetachFollower(std::size_t index, Soldier& detached);
         void ReadInput();
