@@ -116,7 +116,27 @@ int Enemy::SkeletonArcherFrame(double elapsed) const {
 
 bool Enemy::HasAnimatedSprite() const {
     return type == EnemyType::GraveZombie || type == EnemyType::SkeletonArcher ||
-           type == EnemyType::BoneHound || type == EnemyType::SkullCrab;
+           type == EnemyType::BoneHound || type == EnemyType::SkullCrab ||
+           type == EnemyType::ShieldSkeleton;
+}
+
+// Both sheets share zero-based rows. Show the breaking shield even though
+// its block is consumed immediately. Further damage still applies normally.
+int Enemy::ShieldSkeletonFrame(double elapsed) const {
+    if (block_animation_remaining > 0) return block_animation_remaining > .14f ? 14 : 15;
+    if (hit_animation_remaining > 0) return hit_animation_remaining > .10f ? 16 : 17;
+    if (attack_phase == AttackPhase::Prepare) {
+        // Fit the first four poses (700 ms authored) into the 600 ms warning.
+        const float t = phase_elapsed / prepare_duration * .70f;
+        return t < .10f ? 8 : t < .28f ? 9 : t < .48f ? 10 : 11;
+    }
+    if (attack_phase == AttackPhase::Attack) return 12;
+    if (attack_phase == AttackPhase::End && phase_elapsed < .16f)
+        return phase_elapsed < .04f ? 12 : 13;
+    if (run_remaining > 0 && !looking && stun_remaining <= 0)
+        return 3 + int(std::fmod(elapsed * 10, 5.0));
+    const double t = std::fmod(elapsed, .47);
+    return t < .10 ? 0 : t < .30 ? 1 : 2;
 }
 
 // Each half of the throw follows the authored frame holds. The projectile
@@ -177,8 +197,11 @@ void Enemy::Draw(const GameTextures& textures, double elapsed) const {
         textures.DrawBoneHound(position, BoneHoundFrame(elapsed), facing.x < 0);
     } else if (type == EnemyType::SkullCrab) {
         textures.DrawSkullCrab(position, SkullCrabFrame(elapsed), facing);
+    } else if (type == EnemyType::ShieldSkeleton) {
+        textures.DrawShieldSkeleton(position, ShieldSkeletonFrame(elapsed), facing.x < 0,
+                                    armor_hits > 0 || block_animation_remaining > 0);
     }
-    if (armor_hits>0 || (type==EnemyType::SkullCrab && attack_phase!=AttackPhase::Prepare && attack_phase!=AttackPhase::Attack))
+    if ((type==EnemyType::TombstoneSkeleton && armor_hits>0) || (type==EnemyType::SkullCrab && attack_phase!=AttackPhase::Prepare && attack_phase!=AttackPhase::Attack))
         DrawCircleLines(center.x,center.y,cellsize*.65f,GRAY);
     if (type==EnemyType::HostileGhost && attack_phase==AttackPhase::Prepare)
         DrawCircleLines(center.x,center.y,cellsize*.8f,MAGENTA);
@@ -198,6 +221,7 @@ void Enemy::TakeDamage(int damage, GridPosition source) {
     const int dx=source.x-position.x, dy=source.y-position.y;
     if (armor_hits>0 && dx*facing.x+dy*facing.y>0) {
         --armor_hits;
+        if (type == EnemyType::ShieldSkeleton) block_animation_remaining = .22f;
         if (type==EnemyType::TombstoneSkeleton && armor_hits==0) {
             movement_interval=.15f; prepare_duration=.45f;
         }
@@ -211,7 +235,7 @@ void Enemy::TakeDamage(int damage, GridPosition source) {
     if (type==EnemyType::HostileGhost && !alerted) hp=0;
     else hp=std::max(0,hp-damage);
     if (hp > 0 && HasAnimatedSprite())
-        hit_animation_remaining = 0.2f;
+        hit_animation_remaining = type == EnemyType::ShieldSkeleton ? .18f : .2f;
     if (type==EnemyType::TimidGhost && escape_remaining<0) escape_remaining=GetRandomValue(1000,1500)/1000.f;
     if (type==EnemyType::Necromancer && attack_phase==AttackPhase::Prepare) {
         stun_remaining=1.5f;
@@ -336,6 +360,7 @@ void Enemy::MoveToward(const Board& board,const Snake& snake,const std::vector<S
 EnemyAction Enemy::Update(const Board& board,const Snake& snake,const std::vector<Soldier>& waiting,
                           float dt,const std::vector<GridPosition>& occupied) {
     if (IsDead() || dt<0) return {};
+    block_animation_remaining = std::max(0.0f, block_animation_remaining - dt);
     hit_animation_remaining = std::max(0.0f, hit_animation_remaining - dt);
     if (burn_remaining > 0.0f) {
         burn_remaining = std::max(0.0f, burn_remaining - dt);

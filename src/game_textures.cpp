@@ -153,7 +153,9 @@ bool GameTextures::LoadAll() {
         return false;
     }
     SetTextureFilter(map_texture, TEXTURE_FILTER_POINT);
-    if (!LoadCharacterSheet(skull_crab_sheet, "sprite/skull_crab.png", 24) ||
+    if (!LoadCharacterSheet(shielded_sheet, "sprite/skeleton_shield.png", 18) ||
+        !LoadCharacterSheet(unshielded_sheet, "sprite/skeleton_un_shield.png", 18) ||
+        !LoadCharacterSheet(skull_crab_sheet, "sprite/skull_crab.png", 24) ||
         !LoadCharacterSheet(bone_hound_sheet, "sprite/bone_hound.png", 15) ||
         !LoadCharacterSheet(skeleton_archer_sheet, "sprite/skeleton_archer.png", 16) ||
         !LoadCharacterSheet(undead_sheet, "sprite/undead.png", 18) ||
@@ -171,6 +173,10 @@ void GameTextures::UnLoadAll() {
     gametexture = {};
     if (IsTextureValid(map_texture)) UnloadTexture(map_texture);
     map_texture = {};
+    if (IsTextureValid(shielded_sheet)) UnloadTexture(shielded_sheet);
+    shielded_sheet = {};
+    if (IsTextureValid(unshielded_sheet)) UnloadTexture(unshielded_sheet);
+    unshielded_sheet = {};
     if (IsTextureValid(skull_crab_sheet)) UnloadTexture(skull_crab_sheet);
     skull_crab_sheet = {};
     if (IsTextureValid(bone_hound_sheet)) UnloadTexture(bone_hound_sheet);
@@ -216,6 +222,11 @@ void GameTextures::DrawSkullCrab(GridPosition position, int frame, GridPosition 
 
 void GameTextures::DrawBoneHound(GridPosition position, int frame, bool face_left) const {
     DrawEnemyFrame(bone_hound_sheet, position, frame, face_left, 32, 41);
+}
+
+void GameTextures::DrawShieldSkeleton(GridPosition position, int frame, bool face_left, bool shielded) const {
+    DrawEnemyFrame(shielded ? shielded_sheet : unshielded_sheet, position, frame, face_left,
+                   31, 44, character_scale * (4.0f / 3.0f));
 }
 
 void GameTextures::DrawSkeletonArcher(GridPosition position, int frame, bool face_left) const {
